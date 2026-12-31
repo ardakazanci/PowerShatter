@@ -13,6 +13,7 @@ import com.intellij.openapi.editor.ex.util.EditorUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.util.Disposer
+import io.github.ardakazanci.powershatter.render.ErrorCracks
 import io.github.ardakazanci.powershatter.render.ShardSprites
 import io.github.ardakazanci.powershatter.render.ShatterOverlay
 import io.github.ardakazanci.powershatter.settings.ShatterSettings
@@ -24,6 +25,7 @@ class ShatterService : Disposable {
     private val sprites = ShardSprites()
     private val choices get() = service<ShatterSettings>().state
     private val overlays = HashMap<Editor, ShatterOverlay>()
+    private val trackers = HashMap<Editor, ErrorTracker>()
 
     /** Any change, including the next undo, ends a return that's still running. */
     private val finishBeforeChange = object : DocumentListener {
@@ -56,6 +58,38 @@ class ShatterService : Disposable {
         actions.subscribe(AnActionListener.TOPIC, typing)
     }
 
+    /** Takes the offsets of all errors in [editor], or null if they aren't being looked for. */
+    internal fun analyzed(editor: Editor, errors: List<Int>?) {
+        if (errors == null || !choices.showsErrors()) {
+            trackers[editor]?.let(Disposer::dispose)
+        } else if (canShowEffects(editor)) {
+            val tracker = trackers[editor] ?: if (errors.isEmpty()) return else createTracker(editor)
+            tracker.analyzed(errors)
+        }
+    }
+
+    /** Adds or removes cracks to match the settings. The other effects pick up new settings when they next start. */
+    fun choicesChanged() = skipEffectOnError({}) {
+        if (!choices.showsErrors()) {
+            trackers.values.toList().forEach(Disposer::dispose)
+            return@skipEffectOnError
+        }
+        trackers.values.forEach { it.repaint() }
+        for (editor in EditorFactory.getInstance().allEditors) {
+            val project = editor.project ?: continue
+            if (editor in trackers || !canShowEffects(editor) || !canTrustErrors(project)) continue
+            analyzed(editor, findErrors(project, editor.document))
+        }
+    }
+
+    private fun createTracker(editor: Editor): ErrorTracker {
+        val tracker = ErrorTracker(editor, ErrorCracks(editor) { choices.look }, { choices.showsRepairs() })
+        trackers[editor] = tracker
+        Disposer.register(tracker) { trackers.remove(editor) }
+        EditorUtil.disposeWithEditor(editor, tracker)
+        return tracker
+    }
+
     private fun visibleArea(editor: Editor): Rectangle? =
         if (editor.contentComponent.isShowing) editor.scrollingModel.visibleArea else null
 
@@ -75,6 +109,7 @@ class ShatterService : Disposable {
 
     override fun dispose() {
         overlays.values.toList().forEach(Disposer::dispose)
+        trackers.values.toList().forEach(Disposer::dispose)
         sprites.clear()
     }
 }

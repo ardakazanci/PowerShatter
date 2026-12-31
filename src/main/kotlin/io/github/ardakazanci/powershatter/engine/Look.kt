@@ -8,7 +8,7 @@ enum class Intensity(
     val time: Double,
     val hitStop: Double,
     val hasCracks: Boolean,
-    /** How visible the mark of a typed character is, from 0 to 1. */
+    /** How visible the cracks around typed characters and on lines with errors are, from 0 to 1. */
     val mark: Double,
 ) {
     SUBTLE(0.55, 0.6, 0.5, 0.8, 0.0, false, 0.3),

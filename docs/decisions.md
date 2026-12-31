@@ -99,3 +99,29 @@ It reacts to `AnActionListener.afterEditorTyping`, once the character is in the 
 ## Shortcut: Ctrl+Alt+Shift+8, or Option+Shift+Command+8 on macOS
 
 Nothing in IntelliJ IDEA 2025.3 or its bundled plugins uses it. The only free letter with these modifiers is Q, but Option+Shift+Command+Q logs out of macOS without asking.
+
+## Errors: ask the editor's highlights when analysis finishes
+
+`DaemonListener.daemonFinished` says when code analysis is done. The errors are then read from the highlighters that the IDE added to the document, so any language works and nothing is analyzed twice.
+
+Only the severity `ERROR` itself counts. "`ERROR` or higher" would include the highlight of the element under the caret, which the platform ranks one above errors.
+
+Results are ignored while the IDE is indexing or in power save mode, because errors are then missing without being fixed.
+
+## Errors: every change restarts the wait
+
+An error gets a crack once it has been there for 1.5 seconds without any change to the document. Counting from when the error first appeared isn't enough: a line that takes five seconds to type can be wrong the whole time.
+
+A crack is repaired once analysis no longer finds the error and nothing has been typed for 0.7 seconds. Opening a comment, for example, hides every error below it until the comment is closed. Without the wait, those cracks would turn to gold and come back.
+
+**Trade-off:** while someone types without a pause, new errors don't crack and fixed ones aren't sealed.
+
+## Errors: a crack is a highlighter
+
+**Choice:** each crack is a highlighter with its own renderer, not part of the overlay. The editor moves it along with the text and draws it behind the letters and the error underline, so both stay readable. If the text is deleted, the highlighter goes with it, and there's nothing left to repair.
+
+A crack reaches at most seven line heights to either side of the error, so a long line isn't crossed out.
+
+**Trade-off:** the editor draws it again on every repaint, for as long as the error exists. So a crack that has finished growing is kept as a picture. With more than eight repairs at once, for example after adding an import, the gold is drawn without its glow.
+
+There's no crack for an error on a blank line, and at most 200 per editor.

@@ -57,6 +57,8 @@ class ShatterConfigurableTest : BasePlatformTestCase() {
     }
 
     fun testDisablesChoicesThatHaveNoEffect() {
+        button("Crack lines with errors").doClick()
+        assertFalse(button("Seal the crack with gold when the error is fixed").isEnabled)
         button("Reduce motion").doClick()
         assertFalse(button("Maximum").isEnabled)
         button("Enable effects").doClick()
@@ -98,8 +100,18 @@ class EffectPreviewTest : BasePlatformTestCase() {
         waitForTheEnd()
     }
 
+    fun testCracksAndRepairsAnError() {
+        preview.play(ShatterSettings.Choices(), listOf(Demo.ERROR))
+        PlatformTestUtil.waitWithEventsDispatching("There's no crack", { preview.cracks.open.isNotEmpty() }, 5)
+        PlatformTestUtil.waitWithEventsDispatching("The crack isn't being repaired", { preview.cracks.open.isEmpty() }, 5)
+        assertEquals(1, preview.editor.markupModel.allHighlighters.size)
+        waitForTheEnd()
+    }
+
     fun testSkipsEffectsThatAreTurnedOff() {
         preview.play(ShatterSettings.Choices().apply { breaksLines = false }, listOf(Demo.LINE, Demo.TYPING))
+        assertFalse(preview.isPlaying)
+        preview.play(ShatterSettings.Choices().apply { cracksErrors = false }, listOf(Demo.ERROR))
         assertFalse(preview.isPlaying)
         preview.play(ShatterSettings.Choices().apply { isEnabled = false }, Demo.entries)
         assertFalse(preview.isPlaying)
