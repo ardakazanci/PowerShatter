@@ -5,7 +5,7 @@
 
     <description><![CDATA[
     <p>Deleted code shatters like glass, and undo puts it back together.</p>
-    <p>This plugin is a work in progress. So far, deleted characters, words, selections and lines shatter.</p>
+    <p>This plugin is a work in progress. So far, deleted characters, words, selections and lines shatter, and undo puts them back together.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

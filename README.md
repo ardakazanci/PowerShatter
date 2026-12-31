@@ -13,7 +13,7 @@
 ![Power Shatter: the words "work in progress" breaking into glass shards inside a code editor](docs/images/work-in-progress.svg)
 
 > [!WARNING]
-> **Work in progress.** There's no release to install yet. So far, deleted characters, words, selections and lines shatter. The rest of this README describes what's planned.
+> **Work in progress.** There's no release to install yet. So far, deleted characters, words, selections and lines shatter, and undo puts them back together. The rest of this README describes what's planned.
 
 Power Shatter is a plugin for JetBrains IDEs that applies its effects to the code itself, rather than around the caret. Delete some code and it breaks like glass. Undo, and the pieces fly back together. Fix an error, and the crack it left is sealed with gold, like [kintsugi](https://en.wikipedia.org/wiki/Kintsugi).
 
@@ -41,7 +41,7 @@ Power Shatter is a plugin for JetBrains IDEs that applies its effects to the cod
 - [x] Project skeleton and CI
 - [x] Single character shatter
 - [x] Word and line shatter
-- [ ] Reassembly on undo
+- [x] Reassembly on undo
 - [ ] Settings, including intensity and reduced motion
 - [ ] Error cracks and gold repair
 

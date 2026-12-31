@@ -10,13 +10,15 @@ enum class ShatterKind(
     val minLifetime: Double,
     val maxLifetime: Double,
     val maxPieces: Int,
+    /** How long a piece takes to fly back when the deletion is undone. */
+    val returnTime: Double,
     /** Larger deletions crack first, and their pieces bounce off the text below. */
     val isLarge: Boolean,
 ) {
-    CHARACTER(0.0, 0.0, 1.0, 0.28, 0.38, 6, false),
-    WORD(0.10, 0.0, 1.15, 0.34, 0.46, 6, true),
-    SELECTION(0.18, 0.0, 1.15, 0.36, 0.50, 5, true),
-    LINE(0.12, 0.05, 1.7, 0.50, 0.68, 5, true),
+    CHARACTER(0.0, 0.0, 1.0, 0.28, 0.38, 6, 0.22, false),
+    WORD(0.10, 0.0, 1.15, 0.34, 0.46, 6, 0.26, true),
+    SELECTION(0.18, 0.0, 1.15, 0.36, 0.50, 5, 0.28, true),
+    LINE(0.12, 0.05, 1.7, 0.50, 0.68, 5, 0.34, true),
 }
 
 /**

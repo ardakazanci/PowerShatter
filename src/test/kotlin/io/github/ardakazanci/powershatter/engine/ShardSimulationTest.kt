@@ -82,6 +82,43 @@ class ShardSimulationTest {
         assertTrue(line.maxSpread + 0.02 + line.hitStop + line.maxLifetime <= 0.9)
     }
 
+    private fun returning(kind: ShatterKind): ShardSimulation<Unit> {
+        val tiles = List(10) { Tile(100 + it * WIDTH, 50.0, WIDTH, pieces) }
+        return ShardSimulation<Unit>(Random(7)).apply { assemble(kind, Vec(100.0, 59.0), tiles, HEIGHT) }
+    }
+
+    @Test
+    fun `pieces return to where they belong before they fade`() {
+        for (kind in ShatterKind.entries) {
+            val simulation = returning(kind)
+            var steps = 0
+            while (simulation.isAssembling) {
+                simulation.advance(0.001)
+                steps++
+            }
+            assertTrue("$kind takes $steps ms", steps in 200..500)
+            for ((i, shard) in simulation.shards.withIndex()) {
+                val center = pieces[i % pieces.size].first.center
+                assertEquals(100 + i / pieces.size * WIDTH + center.x, shard.x, 0.01)
+                assertEquals(50 + center.y, shard.y, 0.01)
+                assertEquals(0.0, shard.angle, 0.01)
+                assertTrue(shard.opacity > 0.95)
+            }
+            simulation.advance(0.11)
+            assertTrue(simulation.isIdle)
+        }
+    }
+
+    @Test
+    fun `a return starts scattered and replaces what was moving`() {
+        val simulation = simulation(ShatterKind.LINE)
+        simulation.assemble(ShatterKind.WORD, Vec(0.0, 0.0), listOf(Tile(100.0, 50.0, WIDTH, pieces)), HEIGHT)
+        assertEquals(pieces.size, simulation.shards.size)
+        assertTrue(simulation.cracks.isEmpty())
+        assertTrue(simulation.shards.zip(pieces).all { (shard, piece) -> shard.y != 50 + piece.first.center.y })
+        assertTrue(simulation.shards.all { it.opacity == 0.0 })
+    }
+
     @Test
     fun `never exceeds the piece limit and leaves room for more`() {
         val simulation = ShardSimulation<Unit>(Random(1))
