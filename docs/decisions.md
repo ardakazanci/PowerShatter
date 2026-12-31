@@ -75,3 +75,27 @@ One undo can apply many changes. Past about fifty, for example after holding Bac
 If undo replaces or moves text, it's reverting something like a rename, and there's no effect. Text that was cut does come back in pieces, because undo can't tell it from a deletion.
 
 Redo has no effect of its own. It only ends a return that's still running.
+
+## Settings: read when an effect starts
+
+Choices are saved for the whole IDE in `power-shatter.xml`. Effects read them each time they start, so there's nothing to notify and no restart. An effect that's already running finishes with the choices it started with.
+
+## Settings preview: the real overlay in a small editor
+
+**Choice:** the preview is a read-only editor that uses the same capture code and the same `ShatterOverlay` as real editors. It plays what's selected on the page, before it's applied. The listeners ignore it, because it isn't a main editor.
+
+**Trade-off:** the preview deletes and restores text in its own document, so it has to put the sample back whenever it's interrupted. It plays when the page opens, when a choice changes and on request, but never in a loop, so no timer runs while the page is just open.
+
+## Reduced motion: fade whole characters
+
+With reduced motion, deleted characters fade out where they were and restored ones fade in, in 0.15 seconds. Nothing breaks, moves or grows. Intensity doesn't apply to these fades.
+
+When a whole line is deleted, the next line moves up at once, so the fading text briefly overlaps it. Delaying the edit isn't an option, because typing must never wait.
+
+## Typing mark: off by default
+
+It reacts to `AnActionListener.afterEditorTyping`, once the character is in the document. The cracks leave a gap in the middle, so the character stays readable. They're gone within 0.17 seconds.
+
+## Shortcut: Ctrl+Alt+Shift+8, or Option+Shift+Command+8 on macOS
+
+Nothing in IntelliJ IDEA 2025.3 or its bundled plugins uses it. The only free letter with these modifiers is Q, but Option+Shift+Command+Q logs out of macOS without asking.

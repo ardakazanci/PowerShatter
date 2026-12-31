@@ -109,6 +109,19 @@ private fun branch(from: Vec, direction: Double, lineHeight: Double, reach: (Vec
     return Crack(points, listOf(start, start + 0.02, start + 0.04), isBranch = true)
 }
 
+/** A few short cracks around [point], with a gap in the middle so the character stays readable. */
+internal fun growMark(point: Vec, lineHeight: Double, isStill: Boolean, random: Random): List<Crack> {
+    val turn = random.nextDouble(2 * PI)
+    return List(MARK_RAYS) { ray ->
+        val angle = turn + 2 * PI * (ray + random.nextDouble(-0.25, 0.25)) / MARK_RAYS
+        val end = random.nextDouble(0.6, 0.85)
+        fun at(distance: Double, bend: Double) =
+            Vec(point.x + cos(angle + bend) * distance * lineHeight, point.y + sin(angle + bend) * distance * lineHeight)
+        val points = listOf(at(0.38, 0.0), at((0.38 + end) / 2, random.nextDouble(-0.25, 0.25)), at(end, 0.0))
+        Crack(points, if (isStill) listOf(-3.0, -2.0, -1.0) else listOf(0.0, 0.02, 0.04), isBranch = true)
+    }
+}
+
 /** Reach times can repeat when points are equally far away, but a line has to grow in order. */
 private fun increasing(times: List<Double>): List<Double> {
     var last = Double.NEGATIVE_INFINITY
@@ -119,3 +132,4 @@ private const val MAX_STEPS = 40
 private const val MAX_CRACKED_ROWS = 4
 private const val RAYS = 14
 private const val MAX_RAY_STEPS = 16
+private const val MARK_RAYS = 5

@@ -57,6 +57,14 @@ class ShardSprites(private val random: Random = Random.Default) {
         }
     }
 
+    /** The character in one piece and without glass, for fading. */
+    fun whole(glyph: CapturedGlyph, scale: Double): List<Pair<Piece, ShardSprite>> {
+        val key = Key(glyph.text, glyph.font, glyph.color.rgb, scale, glyph.width, glyph.lineHeight, maxPieces = 0, variant = 0)
+        return cache.getOrPut(key) {
+            cutGlass(glyph.width, glyph.lineHeight.toDouble(), 1, random).map { it to draw(glyph, it, scale, isGlass = false) }
+        }
+    }
+
     /**
      * The resolution to draw sprites at. On a HiDPI display, a deletion that covers many lines gets half,
      * because drawing time grows with the number of pixels.
@@ -68,7 +76,7 @@ class ShardSprites(private val random: Random = Random.Default) {
 
     fun clear() = cache.clear()
 
-    private fun draw(glyph: CapturedGlyph, piece: Piece, scale: Double): ShardSprite {
+    private fun draw(glyph: CapturedGlyph, piece: Piece, scale: Double, isGlass: Boolean = true): ShardSprite {
         // Start on a whole device pixel, with a margin for smooth edges.
         val left = floor(piece.outline.minOf { it.x } * scale - MARGIN) / scale
         val top = floor(piece.outline.minOf { it.y } * scale - MARGIN) / scale
@@ -104,7 +112,7 @@ class ShardSprites(private val random: Random = Random.Default) {
             composite = AlphaComposite.DstIn
             drawImage(layer { color = Color.BLACK; fill(outline) }, left, top, scale)
         }
-        val image = layer {
+        val image = if (!isGlass) letter else layer {
             color = glyph.color.withAlpha(GLASS_ALPHA)
             fill(outline)
             drawImage(letter, left, top, scale)

@@ -26,7 +26,7 @@ import java.awt.Rectangle
  * together when it ends.
  */
 class DeletionListener(
-    private val isEnabled: () -> Boolean,
+    private val isEnabled: (ShatterKind) -> Boolean,
     private val visibleArea: (Editor) -> Rectangle?,
     private val onDeleted: (Editor, List<Deletion>) -> Unit,
 ) : AnActionListener, DocumentListener {
@@ -53,8 +53,9 @@ class DeletionListener(
     override fun beforeDocumentChange(event: DocumentEvent) = skipOnError {
         if (currentAction == null || event.newLength != 0 || event.document.isInBulkUpdate) return@skipOnError
         if (!ApplicationManager.getApplication().isDispatchThread) return@skipOnError
-        if (!isEnabled() || PowerSaveMode.isEnabled()) return@skipOnError
+        if (PowerSaveMode.isEnabled()) return@skipOnError
         val kind = classify(currentActionId, event.oldFragment) ?: return@skipOnError
+        if (!isEnabled(kind)) return@skipOnError
 
         for (editor in EditorFactory.getInstance().getEditors(event.document)) {
             if (!canShowEffects(editor)) continue

@@ -5,13 +5,17 @@
 
     <description><![CDATA[
     <p>Deleted code shatters like glass, and undo puts it back together.</p>
-    <p>This plugin is a work in progress. So far, deleted characters, words, selections and lines shatter, and undo puts them back together.</p>
+    <p>This plugin is a work in progress. So far, deleted characters, words, selections and lines shatter, and undo puts them back together. You can choose the effects and how strong they are in Settings | Editor | Power Shatter.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <postStartupActivity implementation="io.github.ardakazanci.powershatter.events.ShatterStartup"/>
+        <applicationConfigurable parentId="editor"
+                                 id="io.github.ardakazanci.powershatter.settings"
+                                 displayName="Power Shatter"
+                                 instance="io.github.ardakazanci.powershatter.settings.ShatterConfigurable"/>
     </extensions>
 
     <actions>
@@ -20,6 +24,7 @@
                 text="Power Shatter Effects"
                 description="Turn Power Shatter effects on or off">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift 8"/>
         </action>
     </actions>
 </idea-plugin>

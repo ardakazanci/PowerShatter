@@ -19,11 +19,12 @@ class DeletionListenerTest : BasePlatformTestCase() {
     private var reports = 0
     private var opened: Editor? = null
     private var enabled = true
+    private var turnedOff = emptySet<ShatterKind>()
     private var failure: Exception? = null
 
     override fun setUp() {
         super.setUp()
-        val listener = DeletionListener({ enabled }, { Rectangle(0, 0, 2000, 1000) }) { _, reported ->
+        val listener = DeletionListener({ enabled && it !in turnedOff }, { Rectangle(0, 0, 2000, 1000) }) { _, reported ->
             failure?.let { throw it }
             reports++
             deletions += reported
@@ -53,6 +54,14 @@ class DeletionListenerTest : BasePlatformTestCase() {
     }
 
     private fun press(action: String) = myFixture.performEditorAction(action)
+
+    fun testLeavesOutKindsThatAreTurnedOff() {
+        turnedOff = setOf(ShatterKind.LINE)
+        openFile("one\ntwo<caret>")
+        press(IdeActions.ACTION_EDITOR_BACKSPACE)
+        press(IdeActions.ACTION_EDITOR_DELETE_LINE)
+        assertEquals(listOf("o"), deleted)
+    }
 
     fun testReportsBackspaceAndDelete() {
         openFile("ab<caret>cd")

@@ -140,6 +140,62 @@ class ShardSimulationTest {
         assertTrue(simulation.shards.all { it.opacity == 0.0 })
     }
 
+    private fun tiles() = List(10) { Tile(100 + it * WIDTH, 50.0, WIDTH, pieces) }
+
+    @Test
+    fun `intensity changes how far pieces fly`() {
+        val travelled = Intensity.entries.map { intensity ->
+            val simulation = ShardSimulation<Unit>(Random(7))
+            simulation.shatter(ShatterKind.WORD, Vec(100.0, 59.0), tiles(), HEIGHT, intensity = intensity)
+            assertEquals(intensity.hasCracks, simulation.cracks.isNotEmpty())
+            val start = simulation.shards.map { Vec(it.x, it.y) }
+            simulation.advance(0.2)
+            simulation.shards.zip(start).sumOf { (shard, from) -> hypot(shard.x - from.x, shard.y - from.y) }
+        }
+        assertEquals(travelled.sorted(), travelled)
+    }
+
+    @Test
+    fun `every intensity ends in time`() {
+        for (intensity in Intensity.entries) for (kind in ShatterKind.entries) {
+            val simulation = ShardSimulation<Unit>(Random(7))
+            simulation.shatter(kind, Vec(100.0, 59.0), tiles(), HEIGHT, intensity = intensity)
+            simulation.advance(0.9)
+            assertTrue("$kind $intensity", simulation.isIdle)
+        }
+    }
+
+    @Test
+    fun `reduced motion fades without moving`() {
+        for (isAppearing in listOf(false, true)) {
+            val simulation = ShardSimulation<Unit>(Random(7))
+            if (isAppearing) simulation.fadeIn(tiles()) else simulation.fadeOut(tiles())
+            assertEquals(isAppearing, simulation.isAssembling)
+            val start = simulation.shards.map { Triple(it.x, it.y, it.angle) }
+            val opacity = simulation.shards.first().opacity
+            simulation.advance(0.1)
+            assertEquals(start, simulation.shards.map { Triple(it.x, it.y, it.angle) })
+            assertEquals(isAppearing, simulation.shards.first().opacity > opacity)
+            simulation.advance(0.06)
+            assertTrue(simulation.isIdle)
+            assertFalse(simulation.isAssembling)
+        }
+    }
+
+    @Test
+    fun `a typing mark is faint, short and keeps clear of the character`() {
+        for (isStill in listOf(false, true)) {
+            val simulation = ShardSimulation<Unit>(Random(7))
+            simulation.mark(Vec(100.0, 59.0), HEIGHT, isStill = isStill)
+            val group = simulation.cracks.single()
+            assertTrue(group.opacity < 0.5)
+            assertTrue(group.cracks.flatMap { it.points }.all { hypot(it.x - 100, it.y - 59) > HEIGHT * 0.35 })
+            assertEquals(isStill, group.cracks.all { it.visiblePoints(0.0) == it.points })
+            simulation.advance(0.2)
+            assertTrue(simulation.isIdle)
+        }
+    }
+
     @Test
     fun `never exceeds the piece limit and leaves room for more`() {
         val simulation = ShardSimulation<Unit>(Random(1))
