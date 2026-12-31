@@ -5,10 +5,14 @@
 
     <description><![CDATA[
     <p>Deleted code shatters like glass, and undo puts it back together.</p>
-    <p>This plugin is a work in progress. The effects aren't available yet.</p>
+    <p>This plugin is a work in progress. So far, characters deleted with Backspace or Delete shatter.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="io.github.ardakazanci.powershatter.events.ShatterStartup"/>
+    </extensions>
 
     <actions>
         <action id="io.github.ardakazanci.powershatter.ToggleEffects"
