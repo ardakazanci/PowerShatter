@@ -18,12 +18,38 @@ The pieces need a layer above the code that scrolls with it, lets the mouse thro
 
 **Trade-off:** the overlay is a child of the editor's component, so it must be removed when the editor closes or the plugin is unloaded. It's a `Disposable` tied to both.
 
-## Detecting Backspace and Delete: an action listener
+## Detecting deletions: an action listener
 
-`DocumentListener` alone can't tell a key press from a refactoring that removes one character. `AnActionListener` marks the time when the `EditorBackSpace` or `EditorDelete` action is running, and only deletions in that time count. Undo, reformatting and reloads from disk happen outside those actions.
+`DocumentListener` alone can't tell a key press from a refactoring that removes one character. `AnActionListener` marks the time when one of the editor's delete actions is running, such as `EditorBackSpace`, `EditorDeleteToWordStart` or `EditorDeleteLine`, and only deletions in that time count. Undo, reformatting and reloads from disk happen outside those actions.
 
 The alternative was to wrap the editor's own handlers for those keys. That would put our code in the path of every key press, so a mistake could break typing.
+
+With several carets, one action changes the document several times. The deletions are collected and start together when the action ends, so they share the piece limit, and the lines below are already in their final place.
+
+Cut isn't included, because the text is moved rather than deleted.
 
 ## Colors: lexer first, then analysis
 
 The editor highlighter gives colors from the lexer only. Colors that code analysis adds, such as those for functions and properties, are in the markup model. Both are merged in layer order, so a piece has the color that was on screen.
+
+## Drawing: one image in memory
+
+**Stage 2, measured on an Apple silicon Mac with Java's Metal pipeline.**
+
+Drawing each piece straight to the screen has a fixed cost per piece on the GPU, whatever its size. For 285 small pieces, which is about one deleted line, a frame took about 11 ms. Drawing the same pieces into one image in memory and copying that to the screen took about 2 ms.
+
+Packing the pieces into a single texture didn't help, because the cost is in the draw calls.
+
+**Choice:** `ShardLayer` draws into one image, which is freed when the animation ends.
+
+**Trade-off:** the cost now grows with the number of pixels. When a deletion covers many lines of a HiDPI display, the pieces are drawn at half resolution.
+
+## Bouncing: paths planned up front
+
+Each piece's path, including its bounces, is worked out when it breaks. After that, its position depends only on time. It's the same at any frame rate, and drawing needs no collision checks.
+
+**Trade-off:** pieces don't react to edits or scrolling that change the lines below while they fall. The effect lasts less than a second, so this is hard to notice.
+
+## Large deletions: only what's visible
+
+Only text in the visible area is read, so deleting 500 lines costs the same as deleting one screen. Past 240 characters, neighbors with the same style break as one piece. If there are still too many, some are left out evenly.

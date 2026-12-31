@@ -11,11 +11,11 @@ import com.intellij.openapi.editor.ex.util.EditorUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.util.Disposer
-import io.github.ardakazanci.powershatter.capture.CapturedGlyph
+import io.github.ardakazanci.powershatter.capture.Deletion
 import io.github.ardakazanci.powershatter.render.ShardSprites
 import io.github.ardakazanci.powershatter.render.ShatterOverlay
 import io.github.ardakazanci.powershatter.settings.EffectsState
-import java.awt.geom.Rectangle2D
+import java.awt.Rectangle
 
 /** Connects deletions to the overlay of the editor they happened in. */
 @Service(Service.Level.APP)
@@ -24,20 +24,18 @@ class ShatterService : Disposable {
     private val overlays = HashMap<Editor, ShatterOverlay>()
 
     init {
-        val listener = DeletionListener({ service<EffectsState>().enabled }, ::isVisible, ::shatter)
+        val listener = DeletionListener({ service<EffectsState>().enabled }, ::visibleArea, ::shatter)
         EditorFactory.getInstance().eventMulticaster.addDocumentListener(listener, this)
         ApplicationManager.getApplication().messageBus.connect(this)
             .subscribe(AnActionListener.TOPIC, listener)
     }
 
-    private fun isVisible(editor: Editor, glyph: CapturedGlyph): Boolean {
-        val area = Rectangle2D.Double(glyph.x, glyph.y, glyph.width, glyph.lineHeight.toDouble())
-        return editor.contentComponent.isShowing && area.intersects(editor.scrollingModel.visibleArea)
-    }
+    private fun visibleArea(editor: Editor): Rectangle? =
+        if (editor.contentComponent.isShowing) editor.scrollingModel.visibleArea else null
 
-    private fun shatter(editor: Editor, glyph: CapturedGlyph) {
+    private fun shatter(editor: Editor, deletions: List<Deletion>) {
         if (editor.isDisposed) return
-        overlays.getOrPut(editor) { createOverlay(editor) }.shatter(glyph)
+        overlays.getOrPut(editor) { createOverlay(editor) }.shatter(deletions)
     }
 
     private fun createOverlay(editor: Editor): ShatterOverlay {

@@ -35,6 +35,7 @@ class ShardSprites(private val random: Random = Random.Default) {
         val scale: Double,
         val width: Double,
         val lineHeight: Int,
+        val maxPieces: Int,
         val variant: Int,
     )
 
@@ -44,14 +45,25 @@ class ShardSprites(private val random: Random = Random.Default) {
 
     val cachedCount: Int get() = cache.size
 
-    fun get(glyph: CapturedGlyph, scale: Double): List<Pair<Piece, ShardSprite>> {
+    /** Uses at most [maxPieces] pieces, and at least three when that allows it. */
+    fun get(glyph: CapturedGlyph, scale: Double, maxPieces: Int = MAX_PIECES): List<Pair<Piece, ShardSprite>> {
         // A few variants for each character, so repeated ones don't all break the same way.
         val variant = random.nextInt(VARIANTS)
-        val key = Key(glyph.text, glyph.font, glyph.color.rgb, scale, glyph.width, glyph.lineHeight, variant)
+        val key = Key(glyph.text, glyph.font, glyph.color.rgb, scale, glyph.width, glyph.lineHeight, maxPieces, variant)
         return cache.getOrPut(key) {
-            val pieces = cutGlass(glyph.width, glyph.lineHeight.toDouble(), random.nextInt(MIN_PIECES, MAX_PIECES + 1), random)
+            val count = random.nextInt(minOf(MIN_PIECES, maxPieces), maxPieces + 1)
+            val pieces = cutGlass(glyph.width, glyph.lineHeight.toDouble(), count, random)
             pieces.map { it to draw(glyph, it, scale) }
         }
+    }
+
+    /**
+     * The resolution to draw sprites at. On a HiDPI display, a deletion that covers many lines gets half,
+     * because drawing time grows with the number of pixels.
+     */
+    fun scaleFor(glyphs: List<CapturedGlyph>, displayScale: Double): Double {
+        val pixels = glyphs.sumOf { it.width * it.lineHeight } * displayScale * displayScale
+        return if (pixels > MAX_SHARP_PIXELS && displayScale >= 2) displayScale / 2 else displayScale
     }
 
     fun clear() = cache.clear()
@@ -117,6 +129,7 @@ class ShardSprites(private val random: Random = Random.Default) {
         const val MIN_PIECES = 3
         const val MAX_PIECES = 6
         const val MAX_CACHED = 256
+        const val MAX_SHARP_PIXELS = 300_000
         private const val VARIANTS = 4
         private const val MARGIN = 1
         private const val GLASS_ALPHA = 28

@@ -7,14 +7,19 @@ import org.junit.Test
 import kotlin.random.Random
 
 class ShardSimulationTest {
-    private val pieces = cutGlass(8.0, 18.0, 6, Random(1)).map { it to Unit }
+    private val pieces = cutGlass(WIDTH, HEIGHT, 6, Random(1)).map { it to Unit }
 
-    private fun simulation() = ShardSimulation<Unit>(Random(7)).apply { shatter(100.0, 50.0, 8.0, 18.0, pieces) }
+    /** A line of ten characters, or a single one. */
+    private fun simulation(kind: ShatterKind, ledges: List<Ledge> = emptyList()): ShardSimulation<Unit> {
+        val tiles = List(if (kind.isLarge) 10 else 1) { Tile(100 + it * WIDTH, 50.0, WIDTH, pieces) }
+        return ShardSimulation<Unit>(Random(7)).apply { shatter(kind, Vec(100.0, 59.0), tiles, HEIGHT, ledges) }
+    }
 
     @Test
     fun `path does not depend on the frame rate`() {
-        val slow = simulation().apply { advance(0.2) }
-        val fast = simulation().apply { repeat(200) { advance(0.001) } }
+        val floor = listOf(Ledge(0.0, 1000.0, 50 + 1.3 * HEIGHT))
+        val slow = simulation(ShatterKind.LINE, floor).apply { advance(0.5) }
+        val fast = simulation(ShatterKind.LINE, floor).apply { repeat(500) { advance(0.001) } }
 
         assertEquals(slow.shards.size, fast.shards.size)
         for ((a, b) in slow.shards.zip(fast.shards)) {
@@ -27,30 +32,67 @@ class ShardSimulationTest {
 
     @Test
     fun `starts whole and opaque, then falls`() {
-        val simulation = simulation()
+        val simulation = simulation(ShatterKind.CHARACTER)
         for ((shard, piece) in simulation.shards.zip(pieces)) {
             assertEquals(100 + piece.first.center.x, shard.x, 1e-9)
             assertEquals(50 + piece.first.center.y, shard.y, 1e-9)
             assertEquals(1.0, shard.opacity, 0.0)
         }
+        assertTrue(simulation.cracks.isEmpty())
         val before = simulation.shards.map { it.y }.average()
         simulation.advance(0.25)
         assertTrue(simulation.shards.map { it.y }.average() > before + 9)
     }
 
     @Test
-    fun `becomes idle when every piece has faded`() {
-        val simulation = simulation()
-        simulation.advance(ShardSimulation.MIN_LIFETIME - 0.01)
-        assertFalse(simulation.isIdle)
-        simulation.advance(ShardSimulation.MAX_LIFETIME)
-        assertTrue(simulation.isIdle)
+    fun `characters break in order as the crack reaches them`() {
+        val simulation = simulation(ShatterKind.SELECTION)
+        val start = simulation.shards.map { it.x to it.y }
+        simulation.advance(0.05)
+        val moved = simulation.shards.zip(start).map { (shard, from) -> (shard.x to shard.y) != from }
+        assertTrue(moved.first())
+        assertFalse(moved.last())
+        assertEquals(moved.sortedDescending(), moved)
     }
 
     @Test
-    fun `never exceeds the piece limit`() {
+    fun `a line freezes after it cracks, then breaks`() {
+        val simulation = simulation(ShatterKind.LINE)
+        fun positions() = simulation.shards.map { it.x to it.y }
+        val spread = 10 * WIDTH / (HEIGHT * 50)
+        simulation.advance(spread + 0.021)
+        val frozen = positions()
+        simulation.advance(0.045)
+        assertEquals(frozen, positions())
+        simulation.advance(0.02)
+        assertTrue(frozen.zip(positions()).all { (a, b) -> a != b })
+    }
+
+    @Test
+    fun `becomes idle in time`() {
+        val longest = mapOf(ShatterKind.CHARACTER to 0.38, ShatterKind.LINE to 0.9)
+        for (kind in ShatterKind.entries) {
+            val simulation = simulation(kind)
+            simulation.advance(kind.minLifetime - 0.01)
+            assertFalse(simulation.isIdle)
+            simulation.advance((longest[kind] ?: 0.7) - kind.minLifetime + 0.01)
+            assertTrue("$kind", simulation.isIdle)
+        }
+        val line = ShatterKind.LINE
+        assertTrue(line.maxSpread + 0.02 + line.hitStop + line.maxLifetime <= 0.9)
+    }
+
+    @Test
+    fun `never exceeds the piece limit and leaves room for more`() {
         val simulation = ShardSimulation<Unit>(Random(1))
-        repeat(500) { simulation.shatter(0.0, 0.0, 8.0, 18.0, pieces) }
+        assertTrue(simulation.budget < ShardSimulation.MAX_SHARDS)
+        repeat(500) { simulation.shatter(ShatterKind.CHARACTER, Vec(0.0, 0.0), listOf(Tile(0.0, 0.0, 8.0, pieces)), HEIGHT) }
         assertEquals(ShardSimulation.MAX_SHARDS, simulation.shards.size)
+        assertEquals(0, simulation.budget)
+    }
+
+    private companion object {
+        const val WIDTH = 8.0
+        const val HEIGHT = 18.0
     }
 }

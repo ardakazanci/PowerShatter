@@ -10,6 +10,7 @@ import com.intellij.util.concurrency.annotations.RequiresEdt
 import com.intellij.util.ui.UIUtil
 import java.awt.Color
 import java.awt.Font
+import java.awt.Rectangle
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -30,7 +31,68 @@ data class CapturedGlyph(
  * Returns null when there's nothing visible to break.
  */
 @RequiresEdt
-fun captureGlyph(editor: Editor, startOffset: Int, endOffset: Int): CapturedGlyph? {
+fun captureGlyph(editor: Editor, startOffset: Int, endOffset: Int): CapturedGlyph? =
+    captureGlyph(editor, startOffset, endOffset, TextStyles(editor, startOffset, endOffset).at(startOffset))
+
+/**
+ * Captures the part of a range that's inside [area], one character at a time. When there are more than
+ * [limit] characters, neighbors with the same style are captured together. If that's still too many,
+ * some are left out evenly, so the cost stays bounded.
+ */
+@RequiresEdt
+fun captureText(editor: Editor, startOffset: Int, endOffset: Int, area: Rectangle, limit: Int): List<CapturedGlyph> {
+    val lines = visibleLines(editor, area, startOffset, endOffset).filter { it.startOffset < it.endOffset }
+    if (lines.isEmpty() || limit <= 0) return emptyList()
+    val characters = lines.map { visibleCharacters(editor, it) }
+    val count = characters.sumOf { it.size }
+    if (count == 0) return emptyList()
+
+    val styles = TextStyles(editor, lines.first().startOffset, lines.last().endOffset)
+    val groupSize = (count + limit - 1) / limit
+    val groups = characters.flatMap { group(it, groupSize, styles) }
+    return spread(groups, limit).mapNotNull { (range, style) -> captureGlyph(editor, range.first, range.last + 1, style) }
+}
+
+/** Joins up to [size] neighbors that look the same. A single blank between them is allowed. */
+private fun group(characters: List<IntRange>, size: Int, styles: TextStyles): List<Pair<IntRange, TextStyle>> = buildList {
+    var i = 0
+    while (i < characters.size) {
+        val first = characters[i]
+        val style = styles.at(first.first)
+        var last = characters[i++]
+        var joined = 1
+        while (joined < size && i < characters.size) {
+            val next = characters[i]
+            if (next.first - last.last > 2 || styles.at(next.first) != style) break
+            last = next
+            joined++
+            i++
+        }
+        add(first.first..last.last to style)
+    }
+}
+
+/** Keeps at most [limit] items, taken evenly from the whole list. */
+internal fun <T> spread(items: List<T>, limit: Int): List<T> =
+    if (items.size <= limit) items else List(limit) { items[(it.toLong() * items.size / limit).toInt()] }
+
+/** Offsets of the characters in a line that aren't blank or folded. Some, such as emoji, take two chars. */
+private fun visibleCharacters(editor: Editor, line: VisibleLine): List<IntRange> = buildList {
+    val text = editor.document.immutableCharSequence
+    var offset = line.startOffset
+    while (offset < line.endOffset) {
+        val fold = editor.foldingModel.getCollapsedRegionAtOffset(offset)
+        if (fold != null) {
+            offset = maxOf(fold.endOffset, offset + 1)
+            continue
+        }
+        val length = Character.charCount(Character.codePointAt(text, offset))
+        if (!text[offset].isWhitespace()) add(offset until offset + length)
+        offset += length
+    }
+}
+
+private fun captureGlyph(editor: Editor, startOffset: Int, endOffset: Int, style: TextStyle): CapturedGlyph? {
     val text = editor.document.immutableCharSequence.subSequence(startOffset, endOffset).toString()
     if (text.isBlank() || editor.foldingModel.isOffsetCollapsed(startOffset)) return null
 
@@ -40,8 +102,7 @@ fun captureGlyph(editor: Editor, startOffset: Int, endOffset: Int): CapturedGlyp
     val width = abs(end.x - start.x)
     if (start.y != end.y || width < 1) return null
 
-    val attributes = attributesAt(editor, startOffset)
-    val font = editor.colorsScheme.getFont(EditorFontType.forJavaStyle(attributes.fontType))
+    val font = editor.colorsScheme.getFont(EditorFontType.forJavaStyle(style.fontType))
     return CapturedGlyph(
         text = text,
         x = min(start.x, end.x),
@@ -50,32 +111,41 @@ fun captureGlyph(editor: Editor, startOffset: Int, endOffset: Int): CapturedGlyp
         lineHeight = editor.lineHeight,
         ascent = editor.ascent,
         font = UIUtil.getFontWithFallbackIfNeeded(font, text),
-        color = attributes.foregroundColor ?: editor.colorsScheme.defaultForeground,
+        color = style.color,
     )
 }
 
-/** Merges lexer colors with the highlighting that code analysis adds on top. */
-private fun attributesAt(editor: Editor, offset: Int): TextAttributes {
-    val result = TextAttributes()
-    val iterator = editor.highlighter.createIterator(offset)
-    if (!iterator.atEnd()) iterator.textAttributes?.let { overlay(result, it) }
+private data class TextStyle(val color: Color, val fontType: Int)
 
-    val highlighters = ArrayList<RangeHighlighterEx>()
-    val models = listOfNotNull((editor as? EditorEx)?.filteredDocumentMarkupModel, editor.markupModel as? MarkupModelEx)
-    for (model in models) {
-        model.processRangeHighlightersOverlappingWith(offset, offset + 1) {
-            if (it.affectedAreaStartOffset <= offset && offset < it.affectedAreaEndOffset) highlighters += it
-            true
+/** Merges lexer colors with the highlighting that code analysis adds on top. Ask for offsets in order. */
+private class TextStyles(private val editor: Editor, startOffset: Int, endOffset: Int) {
+    private val iterator = editor.highlighter.createIterator(startOffset)
+    private val highlighters = ArrayList<RangeHighlighterEx>()
+
+    init {
+        val models = listOfNotNull((editor as? EditorEx)?.filteredDocumentMarkupModel, editor.markupModel as? MarkupModelEx)
+        for (model in models) {
+            model.processRangeHighlightersOverlappingWith(startOffset, endOffset) {
+                highlighters += it
+                true
+            }
         }
+        highlighters.sortBy { it.layer }
     }
-    highlighters.sortBy { it.layer }
-    for (highlighter in highlighters) {
-        highlighter.getTextAttributes(editor.colorsScheme)?.let { overlay(result, it) }
-    }
-    return result
-}
 
-private fun overlay(target: TextAttributes, source: TextAttributes) {
-    source.foregroundColor?.let { target.foregroundColor = it }
-    if (source.fontType != Font.PLAIN) target.fontType = source.fontType
+    fun at(offset: Int): TextStyle {
+        while (!iterator.atEnd() && iterator.end <= offset) iterator.advance()
+        val result = TextAttributes()
+        if (!iterator.atEnd()) iterator.textAttributes?.let { overlay(result, it) }
+        for (highlighter in highlighters) {
+            if (offset < highlighter.affectedAreaStartOffset || offset >= highlighter.affectedAreaEndOffset) continue
+            highlighter.getTextAttributes(editor.colorsScheme)?.let { overlay(result, it) }
+        }
+        return TextStyle(result.foregroundColor ?: editor.colorsScheme.defaultForeground, result.fontType)
+    }
+
+    private fun overlay(target: TextAttributes, source: TextAttributes) {
+        source.foregroundColor?.let { target.foregroundColor = it }
+        if (source.fontType != Font.PLAIN) target.fontType = source.fontType
+    }
 }
