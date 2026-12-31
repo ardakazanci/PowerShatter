@@ -9,7 +9,10 @@ import io.github.ardakazanci.powershatter.engine.Intensity
 import io.github.ardakazanci.powershatter.engine.Look
 import io.github.ardakazanci.powershatter.engine.ShatterKind
 
-/** Saved for the whole IDE. Effects read it every time they start, so changes apply right away. */
+/**
+ * Saved for the whole IDE. Effects read it every time they start, so changes apply right away. Cracks on
+ * errors stay on screen, so code that changes a choice also has to call `ShatterService.choicesChanged`.
+ */
 @Service(Service.Level.APP)
 @State(name = "PowerShatter", storages = [Storage("power-shatter.xml")])
 class ShatterSettings : SimplePersistentStateComponent<ShatterSettings.Choices>(Choices()) {
@@ -19,6 +22,8 @@ class ShatterSettings : SimplePersistentStateComponent<ShatterSettings.Choices>(
         var breaksWords by property(true)
         var breaksLines by property(true)
         var reassembles by property(true)
+        var cracksErrors by property(true)
+        var repairsErrors by property(true)
         var marksTyping by property(false)
         var intensity by enum(Intensity.NORMAL)
         var isReducedMotion by property(false)
@@ -32,6 +37,8 @@ class ShatterSettings : SimplePersistentStateComponent<ShatterSettings.Choices>(
         }
 
         fun showsUndo(): Boolean = isEnabled && reassembles
+        fun showsErrors(): Boolean = isEnabled && cracksErrors
+        fun showsRepairs(): Boolean = showsErrors() && repairsErrors
         fun showsTyping(): Boolean = isEnabled && marksTyping
     }
 }

@@ -35,4 +35,32 @@ class CrackTest {
         assertEquals(130.0, half, 1.0)
         assertEquals(right.points, right.visiblePoints(1.0))
     }
+
+    @Test
+    fun `an error cracks only the text near it`() {
+        repeat(50) { seed ->
+            val cracks = growErrorCrack(1000.0, 5000.0, 20.0, Random(seed))
+            val points = cracks.filter { !it.isBranch }.flatMap { it.points }
+            assertTrue(points.all { it.x in 860.0..1140.0 && abs(it.y) <= 10 })
+            assertTrue(cracks.maxOf { it.reachedAt.last() } < 0.3)
+        }
+    }
+
+    @Test
+    fun `an error outside the text still cracks its end`() {
+        assertTrue(growErrorCrack(300.0, 200.0, 20.0, Random(1)).flatMap { it.points }.isNotEmpty())
+        assertEquals(emptyList<Crack>(), growErrorCrack(0.0, 0.0, 20.0, Random(1)))
+    }
+
+    @Test
+    fun `gold fills a crack before it fades`() {
+        val repair = Repair()
+        assertEquals(0.0, repair.filled, 0.0)
+        repair.age = 0.5
+        assertEquals(1.0, repair.filled, 0.0)
+        assertEquals(1.0, repair.opacity, 0.0)
+        repair.age = 1.4
+        assertEquals(0.0, repair.opacity, 0.0)
+        assertTrue(repair.isOver)
+    }
 }

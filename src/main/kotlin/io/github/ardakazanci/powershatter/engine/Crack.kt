@@ -122,6 +122,18 @@ internal fun growMark(point: Vec, lineHeight: Double, isStill: Boolean, random: 
     }
 }
 
+/**
+ * Grows a crack in both directions from an error at [start], within a row of text from 0 to [width]. It stays
+ * near the error, so a long line isn't crossed out.
+ */
+internal fun growErrorCrack(start: Double, width: Double, lineHeight: Double, random: Random): List<Crack> {
+    val row = Row(maxOf(0.0, start - lineHeight * ERROR_REACH), minOf(width, start + lineHeight * ERROR_REACH), 0.0)
+    if (row.left >= row.right) return emptyList()
+    val origin = Vec(start.coerceIn(row.left, row.right), 0.0)
+    val speed = lineHeight * ERROR_REACH / ERROR_GROWTH
+    return growCracks(origin, listOf(row), lineHeight, { abs(it.x - origin.x) / speed }, random)
+}
+
 /** Reach times can repeat when points are equally far away, but a line has to grow in order. */
 private fun increasing(times: List<Double>): List<Double> {
     var last = Double.NEGATIVE_INFINITY
@@ -133,3 +145,7 @@ private const val MAX_CRACKED_ROWS = 4
 private const val RAYS = 14
 private const val MAX_RAY_STEPS = 16
 private const val MARK_RAYS = 5
+
+/** How far a crack runs from an error, in line heights, and how many seconds that takes. */
+private const val ERROR_REACH = 7.0
+private const val ERROR_GROWTH = 0.22

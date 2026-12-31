@@ -4,8 +4,8 @@
     <vendor url="https://github.com/ardakazanci/PowerShatter">Arda Kazancı</vendor>
 
     <description><![CDATA[
-    <p>Deleted code shatters like glass, and undo puts it back together.</p>
-    <p>This plugin is a work in progress. So far, deleted characters, words, selections and lines shatter, and undo puts them back together. You can choose the effects and how strong they are in Settings | Editor | Power Shatter.</p>
+    <p>Deleted code shatters like glass, and undo puts it back together. Fixed errors are sealed with gold.</p>
+    <p>This plugin is a work in progress. So far, deleted characters, words, selections and lines shatter, and undo puts them back together. Lines with errors crack, and fixing the error seals the crack with gold. You can choose the effects and how strong they are in Settings | Editor | Power Shatter.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
@@ -17,6 +17,11 @@
                                  displayName="Power Shatter"
                                  instance="io.github.ardakazanci.powershatter.settings.ShatterConfigurable"/>
     </extensions>
+
+    <projectListeners>
+        <listener class="io.github.ardakazanci.powershatter.events.ErrorListener"
+                  topic="com.intellij.codeInsight.daemon.DaemonCodeAnalyzer$DaemonListener"/>
+    </projectListeners>
 
     <actions>
         <action id="io.github.ardakazanci.powershatter.ToggleEffects"

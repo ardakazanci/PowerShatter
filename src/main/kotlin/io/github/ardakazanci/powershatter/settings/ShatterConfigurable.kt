@@ -15,6 +15,7 @@ import com.intellij.ui.dsl.builder.selected
 import com.intellij.ui.layout.not
 import io.github.ardakazanci.powershatter.actions.ToggleEffectsAction
 import io.github.ardakazanci.powershatter.engine.Intensity
+import io.github.ardakazanci.powershatter.events.ShatterService
 import java.awt.event.HierarchyEvent
 import java.awt.event.HierarchyListener
 import javax.swing.AbstractButton
@@ -29,6 +30,8 @@ class ShatterConfigurable : BoundConfigurable("Power Shatter") {
     private lateinit var words: Cell<JBCheckBox>
     private lateinit var lines: Cell<JBCheckBox>
     private lateinit var undo: Cell<JBCheckBox>
+    private lateinit var errors: Cell<JBCheckBox>
+    private lateinit var repairs: Cell<JBCheckBox>
     private lateinit var typing: Cell<JBCheckBox>
     private lateinit var reducedMotion: Cell<JBCheckBox>
     private val intensities = LinkedHashMap<Intensity, Cell<JBRadioButton>>()
@@ -64,6 +67,17 @@ class ShatterConfigurable : BoundConfigurable("Power Shatter") {
                             .whenChosen { if (it) playDeletion() }
                     }
                     row {
+                        errors = checkBox("Crack lines with errors").bindTo(ShatterSettings.Choices::cracksErrors)
+                            .whenChosen { if (it) play(Demo.ERROR) }
+                    }
+                    indent {
+                        row {
+                            repairs = checkBox("Seal the crack with gold when the error is fixed")
+                                .bindTo(ShatterSettings.Choices::repairsErrors)
+                                .whenChosen { if (it) play(Demo.ERROR) }
+                        }.enabledIf(errors.selected)
+                    }
+                    row {
                         typing = checkBox("Leave a light mark when you type").bindTo(ShatterSettings.Choices::marksTyping)
                             .whenChosen { if (it) play(Demo.TYPING) }
                     }
@@ -89,6 +103,11 @@ class ShatterConfigurable : BoundConfigurable("Power Shatter") {
                 row { link("Play") { play(*Demo.entries.toTypedArray()) }.enabledIf(enabled.selected) }
             }
         }.also(::playWhenShown)
+    }
+
+    override fun apply() {
+        super.apply()
+        service<ShatterService>().choicesChanged()
     }
 
     private val Intensity.label: String
@@ -124,6 +143,8 @@ class ShatterConfigurable : BoundConfigurable("Power Shatter") {
         breaksWords = words.component.isSelected
         breaksLines = lines.component.isSelected
         reassembles = undo.component.isSelected
+        cracksErrors = errors.component.isSelected
+        repairsErrors = repairs.component.isSelected
         marksTyping = typing.component.isSelected
         isReducedMotion = reducedMotion.component.isSelected
         intensity = intensities.entries.firstOrNull { it.value.component.isSelected }?.key ?: Intensity.NORMAL

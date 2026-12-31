@@ -8,8 +8,12 @@ import com.intellij.openapi.command.undo.UndoUtil
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.EditorKind
+import com.intellij.openapi.editor.colors.CodeInsightColors
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.editor.highlighter.EditorHighlighterFactory
+import com.intellij.openapi.editor.markup.HighlighterLayer
+import com.intellij.openapi.editor.markup.HighlighterTargetArea
+import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.ui.JBColor
@@ -18,17 +22,19 @@ import com.intellij.util.ui.JBUI
 import io.github.ardakazanci.powershatter.capture.Deletion
 import io.github.ardakazanci.powershatter.capture.Restoration
 import io.github.ardakazanci.powershatter.capture.captureText
+import io.github.ardakazanci.powershatter.engine.Look
 import io.github.ardakazanci.powershatter.engine.ShatterKind
 import io.github.ardakazanci.powershatter.events.MAX_GLYPHS
 import io.github.ardakazanci.powershatter.events.caretPoint
 import io.github.ardakazanci.powershatter.events.typedAt
+import io.github.ardakazanci.powershatter.render.ErrorCracks
 import io.github.ardakazanci.powershatter.render.ShardSprites
 import io.github.ardakazanci.powershatter.render.ShatterOverlay
 import java.awt.Dimension
 import javax.swing.JComponent
 
 /** Something the preview can show. */
-internal enum class Demo { CHARACTER, WORD, LINE, TYPING }
+internal enum class Demo { CHARACTER, WORD, LINE, ERROR, TYPING }
 
 /**
  * A small editor that plays effects with choices that haven't been saved yet. It uses the same overlay as
@@ -39,15 +45,19 @@ internal class EffectPreview(parent: Disposable) : Disposable {
     internal val editor = EditorFactory.getInstance().createViewer(document, null, EditorKind.PREVIEW) as EditorEx
     private val sprites = ShardSprites()
     internal val overlay = ShatterOverlay(editor, sprites)
+    private var look = Look()
+    internal val cracks = ErrorCracks(editor) { look }
+    private var underline: RangeHighlighter? = null
     private val alarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
     private val waiting = ArrayDeque<Demo>()
 
     val component: JComponent get() = editor.component
-    val isPlaying: Boolean get() = !alarm.isEmpty || overlay.isAnimating
+    val isPlaying: Boolean get() = !alarm.isEmpty || overlay.isAnimating || cracks.isAnimating
 
     init {
         Disposer.register(parent, this)
         Disposer.register(this, overlay)
+        Disposer.register(this, cracks)
         editor.settings.apply {
             isLineNumbersShown = false
             isLineMarkerAreaShown = false
@@ -68,6 +78,7 @@ internal class EffectPreview(parent: Disposable) : Disposable {
     /** Plays [demos] one after another, leaving out those that are turned off. Replaces what was playing. */
     fun play(choices: ShatterSettings.Choices, demos: List<Demo>) {
         stop()
+        look = choices.look
         waiting += demos
         next(choices)
     }
@@ -76,6 +87,8 @@ internal class EffectPreview(parent: Disposable) : Disposable {
     fun stop() {
         alarm.cancelAllRequests()
         waiting.clear()
+        cracks.clear()
+        removeUnderline()
         edit { setText(SAMPLE) }
     }
 
@@ -84,6 +97,7 @@ internal class EffectPreview(parent: Disposable) : Disposable {
             Demo.CHARACTER -> delete(choices, ShatterKind.CHARACTER, "k")
             Demo.WORD -> delete(choices, ShatterKind.WORD, "Break")
             Demo.LINE -> delete(choices, ShatterKind.LINE, SAMPLE.lines()[1] + "\n")
+            Demo.ERROR -> if (choices.showsErrors()) showError(choices) else next(choices)
             Demo.TYPING -> if (choices.showsTyping()) type(choices, 0) else next(choices)
         }
     }
@@ -106,6 +120,29 @@ internal class EffectPreview(parent: Disposable) : Disposable {
             }
             later(PAUSE) { next(choices) }
         }
+    }
+
+    /** Leaves out the end of a tag for a while, and marks that the way the IDE does. */
+    private fun showError(choices: ShatterSettings.Choices) {
+        val end = SAMPLE.indexOf("me\"/>") + 4
+        edit { deleteString(end, end + 1) }
+        underline = editor.markupModel.addRangeHighlighter(
+            CodeInsightColors.ERRORS_ATTRIBUTES, end - 1, end, HighlighterLayer.ERROR, HighlighterTargetArea.EXACT_RANGE,
+        )
+        later(PAUSE / 2) {
+            cracks.show(end)
+            later(PAUSE) {
+                removeUnderline()
+                edit { insertString(end, ">") }
+                if (choices.showsRepairs()) cracks.open.forEach(cracks::seal) else cracks.clear()
+                later(PAUSE * 3 / 2) { next(choices) }
+            }
+        }
+    }
+
+    private fun removeUnderline() {
+        underline?.dispose()
+        underline = null
     }
 
     private fun type(choices: ShatterSettings.Choices, typed: Int) {
