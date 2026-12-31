@@ -14,6 +14,7 @@ import io.github.ardakazanci.powershatter.capture.Deletion
 import io.github.ardakazanci.powershatter.capture.Restoration
 import io.github.ardakazanci.powershatter.capture.spread
 import io.github.ardakazanci.powershatter.capture.textLedges
+import io.github.ardakazanci.powershatter.engine.Look
 import io.github.ardakazanci.powershatter.engine.ShardSimulation
 import io.github.ardakazanci.powershatter.engine.Tile
 import io.github.ardakazanci.powershatter.engine.Vec
@@ -60,7 +61,7 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
     }
 
     /** Breaks everything that one action deleted. The pieces are shared out between all characters. */
-    fun shatter(deletions: List<Deletion>) {
+    fun shatter(deletions: List<Deletion>, look: Look = Look()) {
         val count = deletions.sumOf { it.glyphs.size }
         val budget = simulation.budget
         if (count == 0 || budget == 0 || editor.document.isInBulkUpdate) return
@@ -72,7 +73,9 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
         val lineHeight = editor.lineHeight.toDouble()
         val shifts = deletions.map { shiftIntoView(it, visible) }
 
-        val large = deletions.zip(shifts).filter { (deletion, _) -> deletion.kind.isLarge && deletion.glyphs.isNotEmpty() }
+        val large = deletions.zip(shifts).filter { (deletion, _) ->
+            deletion.kind.isLarge && deletion.glyphs.isNotEmpty() && !look.isReducedMotion
+        }
         val ledges = if (large.isEmpty()) emptyList() else textLedges(
             editor, visible,
             top = large.minOf { (deletion, shift) -> deletion.glyphs.minOf { it.y } + shift.y },
@@ -87,11 +90,16 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
             val share = if (count <= budget) deletion.glyphs.size else seen * budget / count - before * budget / count
             val kept = spread(deletion.glyphs, share)
             if (kept.isEmpty()) continue
-            val tiles = kept.map {
-                Tile(it.x + shift.x, it.y + shift.y, it.width, sprites.get(it, scale, minOf(piecesEach, deletion.kind.maxPieces)))
+            val maxPieces = minOf(piecesEach, look.intensity.maxPieces(deletion.kind))
+            val tiles = kept.map { Tile(it.x + shift.x, it.y + shift.y, it.width, cut(it, scale, maxPieces, look)) }
+            if (look.isReducedMotion) {
+                simulation.fadeOut(tiles)
+                continue
             }
             val origin = Vec(deletion.origin.x + shift.x, deletion.origin.y + shift.y)
-            simulation.shatter(deletion.kind, origin, tiles, lineHeight, if (deletion.kind.isLarge) ledges else emptyList())
+            simulation.shatter(
+                deletion.kind, origin, tiles, lineHeight, if (deletion.kind.isLarge) ledges else emptyList(), look.intensity,
+            )
         }
         start(null)
     }
@@ -100,25 +108,35 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
      * Flies pieces back to form restored text. The real text is hidden until they arrive, but it's in the
      * document the whole time.
      */
-    fun assemble(restoration: Restoration) {
+    fun assemble(restoration: Restoration, look: Look = Look()) {
         try {
-            flyBack(restoration)
+            flyBack(restoration, look)
         } catch (e: Exception) {
             stop(e)
         }
     }
 
-    private fun flyBack(restoration: Restoration) {
+    private fun flyBack(restoration: Restoration, look: Look) {
         reveal()
         val before = shardBounds(simulation)
         val glyphs = spread(restoration.glyphs, simulation.budgetWhenEmpty)
         if (glyphs.isEmpty()) return
-        val piecesEach = minOf(simulation.budgetWhenEmpty / glyphs.size, restoration.kind.maxPieces)
+        val piecesEach = minOf(simulation.budgetWhenEmpty / glyphs.size, look.intensity.maxPieces(restoration.kind))
         val scale = sprites.scaleFor(glyphs, JBUIScale.sysScale(editor.contentComponent).toDouble())
-        val tiles = glyphs.map { Tile(it.x, it.y, it.width, sprites.get(it, scale, piecesEach)) }
-        simulation.assemble(restoration.kind, restoration.origin, tiles, editor.lineHeight.toDouble())
+        val tiles = glyphs.map { Tile(it.x, it.y, it.width, cut(it, scale, piecesEach, look)) }
+        if (look.isReducedMotion) simulation.fadeIn(tiles)
+        else simulation.assemble(restoration.kind, restoration.origin, tiles, editor.lineHeight.toDouble(), look.intensity)
         hide(glyphs)
         start(before)
+    }
+
+    private fun cut(glyph: CapturedGlyph, scale: Double, maxPieces: Int, look: Look) =
+        if (look.isReducedMotion) sprites.whole(glyph, scale) else sprites.get(glyph, scale, maxPieces)
+
+    /** Leaves a light mark around characters that were just typed. */
+    fun mark(points: List<Vec>, look: Look = Look()) {
+        for (point in points) simulation.mark(point, editor.lineHeight.toDouble(), look.intensity, look.isReducedMotion)
+        start(null)
     }
 
     /** Ends a return early, because the text is about to change and its pieces would be out of place. */

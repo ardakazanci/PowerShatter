@@ -25,11 +25,13 @@ class Shard<T> internal constructor(
 }
 
 /** Cracks of one deletion. They grow, stay until the pieces break away, and fade. */
-class CrackGroup internal constructor(val cracks: List<Crack>, private val breakAt: Double) {
+class CrackGroup internal constructor(
+    val cracks: List<Crack>, private val breakAt: Double, private val strength: Double = 1.0,
+) {
     var age = 0.0
         private set
 
-    val opacity: Double get() = (1 - (age - breakAt) / CRACK_FADE).coerceIn(0.0, 1.0)
+    val opacity: Double get() = strength * (1 - (age - breakAt) / CRACK_FADE).coerceIn(0.0, 1.0)
     val isGone: Boolean get() = age >= breakAt + CRACK_FADE
 
     internal fun advance(seconds: Double) {
@@ -88,25 +90,29 @@ class ShardSimulation<T>(private val random: Random = Random.Default) {
      */
     fun shatter(
         kind: ShatterKind, origin: Vec, tiles: List<Tile<T>>, lineHeight: Double, ledges: List<Ledge> = emptyList(),
+        intensity: Intensity = Intensity.NORMAL,
     ) {
         if (tiles.isEmpty()) return
         val wave = Wave(kind, origin, tiles, lineHeight)
-        val pauseAt = if (kind.hitStop > 0) wave.spread + CRACKED_BEFORE_PAUSE else wave.spread
+        val hitStop = kind.hitStop * intensity.hitStop
+        val pauseAt = if (hitStop > 0) wave.spread + CRACKED_BEFORE_PAUSE else wave.spread
         for (tile in tiles) {
-            val timing = Timing(wave.reach(tile), pauseAt, kind.hitStop)
-            breakTile(kind, tile, lineHeight, timing, ledges)
+            val timing = Timing(wave.reach(tile), pauseAt, hitStop)
+            breakTile(kind, tile, lineHeight, timing, ledges, intensity)
         }
-        if (kind.isLarge) {
+        if (kind.isLarge && intensity.hasCracks) {
             val cracks = growCracks(wave.start, wave.rows, lineHeight, { wave.reach(it) }, random)
-            if (cracks.isNotEmpty()) activeCracks += CrackGroup(cracks, pauseAt + kind.hitStop)
+            if (cracks.isNotEmpty()) activeCracks += CrackGroup(cracks, pauseAt + hitStop)
         }
     }
 
-    private fun breakTile(kind: ShatterKind, tile: Tile<T>, lineHeight: Double, timing: Timing, ledges: List<Ledge>) {
+    private fun breakTile(
+        kind: ShatterKind, tile: Tile<T>, lineHeight: Double, timing: Timing, ledges: List<Ledge>, intensity: Intensity,
+    ) {
         for ((piece, content) in tile.pieces) {
             if (active.size >= MAX_SHARDS) return
-            val lifetime = random.nextDouble(kind.minLifetime, kind.maxLifetime)
-            val path = planPath(launch(kind.force, tile, piece, lineHeight), ledges, piece, lineHeight, lifetime, random)
+            val lifetime = random.nextDouble(kind.minLifetime, kind.maxLifetime) * intensity.time
+            val path = planPath(launch(kind.force, tile, piece, lineHeight, intensity), ledges, piece, lineHeight, lifetime, random)
             active += Shard(content, Falling(path, timing, lifetime))
         }
     }
@@ -116,25 +122,54 @@ class ShardSimulation<T>(private val random: Random = Random.Default) {
      * go first, but every piece has its own start, speed and curve. It replaces everything else that's
      * moving, so quick undos don't pile up.
      */
-    fun assemble(kind: ShatterKind, origin: Vec, tiles: List<Tile<T>>, lineHeight: Double) {
+    fun assemble(
+        kind: ShatterKind, origin: Vec, tiles: List<Tile<T>>, lineHeight: Double, intensity: Intensity = Intensity.NORMAL,
+    ) {
         clear()
         if (tiles.isEmpty()) return
         val wave = Wave(kind, origin, tiles, lineHeight)
-        val longestWait = kind.returnTime * STRAGGLING
-        val doneAt = wave.spread + longestWait + kind.returnTime
+        val returnTime = kind.returnTime * intensity.time
+        val longestWait = returnTime * STRAGGLING
+        val doneAt = wave.spread + longestWait + returnTime
         for (tile in tiles) {
             for ((piece, content) in tile.pieces) {
                 if (active.size >= MAX_SHARDS) break
                 val home = Vec(tile.x + piece.center.x, tile.y + piece.center.y)
                 val leavesAt = wave.spread - wave.reach(tile) + random.nextDouble(longestWait)
-                val flight = kind.returnTime * random.nextDouble(FASTEST_FLIGHT, 1.0)
-                active += Shard(content, Returning(home, lineHeight, kind.force, random, leavesAt, flight, doneAt))
+                val flight = returnTime * random.nextDouble(FASTEST_FLIGHT, 1.0)
+                active += Shard(content, Returning(home, lineHeight, kind.force * intensity.force, random, leavesAt, flight, doneAt))
             }
         }
         assemblyLeft = doneAt
     }
 
-    private fun launch(force: Double, tile: Tile<T>, piece: Piece, lineHeight: Double): Segment {
+    /** Fades whole characters out where they were. */
+    fun fadeOut(tiles: List<Tile<T>>) = fade(tiles, isAppearing = false)
+
+    /** Fades whole characters in. Like [assemble], it replaces everything else. */
+    fun fadeIn(tiles: List<Tile<T>>) {
+        clear()
+        if (tiles.isEmpty()) return
+        fade(tiles, isAppearing = true)
+        assemblyLeft = FADE
+    }
+
+    private fun fade(tiles: List<Tile<T>>, isAppearing: Boolean) {
+        for (tile in tiles) for ((piece, content) in tile.pieces) {
+            if (active.size >= MAX_SHARDS) return
+            active += Shard(content, Fading(Vec(tile.x + piece.center.x, tile.y + piece.center.y), FADE, isAppearing))
+        }
+    }
+
+    /** Leaves a small star of cracks at [point]. When it's [isStill], it doesn't grow. */
+    fun mark(point: Vec, lineHeight: Double, intensity: Intensity = Intensity.NORMAL, isStill: Boolean = false) {
+        activeCracks += CrackGroup(growMark(point, lineHeight, isStill, random), MARK_TIME, intensity.mark)
+    }
+
+    private fun launch(
+        kindForce: Double, tile: Tile<T>, piece: Piece, lineHeight: Double, intensity: Intensity,
+    ): Segment {
+        val force = kindForce * intensity.force
         val outward = (piece.center.x - tile.width / 2) / max(tile.width, 1.0)
         val height = piece.center.y / lineHeight - 0.5
         return Segment(
@@ -143,7 +178,7 @@ class ShardSimulation<T>(private val random: Random = Random.Default) {
             y = tile.y + piece.center.y,
             velocityX = lineHeight * force * (outward * 5.0 + random.nextDouble(-1.2, 1.2)),
             velocityY = lineHeight * force * (height * 2.5 - random.nextDouble(0.8, 3.0)),
-            gravity = lineHeight * GRAVITY,
+            gravity = lineHeight * GRAVITY * intensity.gravity,
             angle = 0.0,
             spin = force * random.nextDouble(-7.0, 7.0),
         )
@@ -181,5 +216,11 @@ class ShardSimulation<T>(private val random: Random = Random.Default) {
         /** How long a returning piece may wait, and how short its flight may be, compared to the longest flight. */
         private const val STRAGGLING = 0.55
         private const val FASTEST_FLIGHT = 0.6
+
+        /** Seconds that a fade takes with reduced motion. */
+        private const val FADE = 0.15
+
+        /** Seconds before the mark of a typed character starts to fade. */
+        private const val MARK_TIME = 0.05
     }
 }

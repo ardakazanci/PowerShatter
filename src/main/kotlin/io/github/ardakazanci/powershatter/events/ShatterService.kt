@@ -15,13 +15,14 @@ import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.util.Disposer
 import io.github.ardakazanci.powershatter.render.ShardSprites
 import io.github.ardakazanci.powershatter.render.ShatterOverlay
-import io.github.ardakazanci.powershatter.settings.EffectsState
+import io.github.ardakazanci.powershatter.settings.ShatterSettings
 import java.awt.Rectangle
 
-/** Connects deletions to the overlay of the editor they happened in. */
+/** Connects what happens in an editor to that editor's overlay. */
 @Service(Service.Level.APP)
 class ShatterService : Disposable {
     private val sprites = ShardSprites()
+    private val choices get() = service<ShatterSettings>().state
     private val overlays = HashMap<Editor, ShatterOverlay>()
 
     /** Any change, including the next undo, ends a return that's still running. */
@@ -35,9 +36,15 @@ class ShatterService : Disposable {
     }
 
     init {
-        val isEnabled = { service<EffectsState>().enabled }
-        val deletions = DeletionListener(isEnabled, ::visibleArea) { editor, deleted -> overlay(editor)?.shatter(deleted) }
-        val undo = UndoListener(isEnabled, ::areaAfterScrolling) { editor, restored -> overlay(editor)?.assemble(restored) }
+        val deletions = DeletionListener({ choices.showsDeletion(it) }, ::visibleArea) { editor, deleted ->
+            overlay(editor)?.shatter(deleted, choices.look)
+        }
+        val undo = UndoListener({ choices.showsUndo() }, ::areaAfterScrolling) { editor, restored ->
+            overlay(editor)?.assemble(restored, choices.look)
+        }
+        val typing = TypingListener({ choices.showsTyping() }, ::visibleArea) { editor, points ->
+            overlay(editor)?.mark(points, choices.look)
+        }
 
         val documents = EditorFactory.getInstance().eventMulticaster
         documents.addDocumentListener(finishBeforeChange, this)
@@ -46,6 +53,7 @@ class ShatterService : Disposable {
         val actions = ApplicationManager.getApplication().messageBus.connect(this)
         actions.subscribe(AnActionListener.TOPIC, deletions)
         actions.subscribe(AnActionListener.TOPIC, undo)
+        actions.subscribe(AnActionListener.TOPIC, typing)
     }
 
     private fun visibleArea(editor: Editor): Rectangle? =

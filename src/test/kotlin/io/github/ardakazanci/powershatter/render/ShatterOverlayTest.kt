@@ -8,6 +8,7 @@ import io.github.ardakazanci.powershatter.capture.Deletion
 import io.github.ardakazanci.powershatter.capture.Restoration
 import io.github.ardakazanci.powershatter.capture.captureGlyph
 import io.github.ardakazanci.powershatter.capture.captureText
+import io.github.ardakazanci.powershatter.engine.Look
 import io.github.ardakazanci.powershatter.engine.ShatterKind
 import io.github.ardakazanci.powershatter.engine.Vec
 import java.awt.Point
@@ -92,6 +93,19 @@ class ShatterOverlayTest : BasePlatformTestCase() {
         overlay.assemble(broken)
         assertEmpty(overlay.hidden)
         assertEmpty(myFixture.editor.markupModel.allHighlighters)
+    }
+
+    fun testReducedMotionShowsWholeCharactersAndStillHidesTheText() {
+        val look = Look(isReducedMotion = true)
+        overlay.assemble(restoration(), look)
+        assertEquals(5, overlay.simulation.shards.size)
+        assertEquals(1, overlay.hidden.size)
+        PlatformTestUtil.waitWithEventsDispatching("The effect is still running", { !overlay.isAnimating }, 5)
+        assertEmpty(myFixture.editor.markupModel.allHighlighters)
+
+        overlay.shatter(listOf(deletion(ShatterKind.LINE)), look)
+        assertEquals(1, overlay.simulation.shards.size)
+        assertTrue(overlay.simulation.cracks.isEmpty())
     }
 
     fun testManyCaretsShareThePieces() {

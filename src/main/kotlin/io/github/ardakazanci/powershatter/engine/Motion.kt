@@ -34,6 +34,16 @@ internal class Falling(
     }
 }
 
+/** Stays at [place] and only fades, in or out, in [seconds]. */
+internal class Fading(private val place: Vec, private val seconds: Double, private val isAppearing: Boolean) : Motion {
+    override fun at(age: Double): Pose {
+        val part = (age / seconds).coerceIn(0.0, 1.0)
+        return Pose(place.x, place.y, 0.0, if (isAppearing) part else 1 - part)
+    }
+
+    override fun isOver(age: Double) = age >= seconds
+}
+
 /**
  * Brings a piece back to [home]. It bursts out in a random direction and tumbles until [leavesAt], then
  * flies home on its own curve in [flight] seconds and clicks into place. Once everything is there, at
