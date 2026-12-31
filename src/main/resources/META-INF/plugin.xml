@@ -13,6 +13,7 @@
         <li>When you fix the error, gold fills the crack, like the Japanese repair technique kintsugi.</li>
     </ul>
     <p>The plugin only draws on top of the editor. It never changes your files, and typing doesn't wait for an effect. Choose the effects, their intensity and reduced motion in <b>Settings | Editor | Power Shatter</b>.</p>
+    <p>Enjoying Power Shatter? It would make me very happy if you <a href="https://github.com/ardakazanci/PowerShatter">star the project</a> and <a href="https://github.com/ardakazanci">follow me on GitHub</a>.</p>
     <p><a href="https://github.com/ardakazanci/PowerShatter">Source code</a> | <a href="https://github.com/ardakazanci/PowerShatter/issues">Report a problem</a> | <a href="https://github.com/ardakazanci/PowerShatter/blob/main/docs/EULA.md">License agreement</a></p>
     ]]></description>
 

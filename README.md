@@ -54,7 +54,9 @@ Power Shatter supports JetBrains IDEs from version 2025.3 onwards and doesn't de
 
 ## Support
 
-Power Shatter is free, with every effect included. If you'd like to support the project, you can [sponsor it on GitHub](https://github.com/sponsors/ardakazanci) or [buy me a coffee](https://buymeacoffee.com/ardakazanci).
+Power Shatter is free, with every effect included. If you enjoy it, it would make me very happy if you star the project and [follow me on GitHub](https://github.com/ardakazanci).
+
+You can also [sponsor the project on GitHub](https://github.com/sponsors/ardakazanci) or [buy me a coffee](https://buymeacoffee.com/ardakazanci).
 
 ## License
 
