@@ -1,7 +1,6 @@
 package io.github.ardakazanci.powershatter.events
 
 import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
-import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
@@ -12,8 +11,6 @@ import com.intellij.openapi.fileEditor.TextEditor
 import com.intellij.openapi.fileEditor.impl.text.TextEditorProvider
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import com.intellij.ui.LicensingFacade
-import io.github.ardakazanci.powershatter.license.Subscription
 import io.github.ardakazanci.powershatter.settings.ShatterSettings
 
 /** Uses the IDE's own analysis of an XML file. */
@@ -23,8 +20,6 @@ class ErrorListenerTest : BasePlatformTestCase() {
 
     override fun setUp() {
         super.setUp()
-        // Also when a release is built, so that these tests always see the effects.
-        service<Subscription>().isLocalBuild = true
         myFixture.configureByText("a.xml", "<a>\n  <b></c>\n</a>\n")
         editor = EditorFactory.getInstance().createEditor(myFixture.editor.document, project, EditorKind.MAIN_EDITOR)
     }
@@ -33,7 +28,6 @@ class ErrorListenerTest : BasePlatformTestCase() {
         try {
             EditorFactory.getInstance().releaseEditor(editor)
             service<ShatterSettings>().loadState(ShatterSettings.Choices())
-            service<Subscription>().isLocalBuild = true
         } finally {
             super.tearDown()
         }
@@ -81,28 +75,6 @@ class ErrorListenerTest : BasePlatformTestCase() {
         choices.cracksErrors = false
         analyze()
         assertEquals(0, cracks)
-    }
-
-    fun testNeedsASubscription() {
-        val subscription = service<Subscription>()
-        assertTrue(subscription.isActive)
-        subscription.isLocalBuild = false
-        assertFalse(subscription.isActive)
-        analyze()
-        assertFalse(editor.markupModel.allHighlighters.any { it.isValid })
-        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-
-        subscription.isLocalBuild = true
-        licenseChanged()
-        waitFor(1)
-        subscription.isLocalBuild = false
-        licenseChanged()
-        assertEquals(0, cracks)
-    }
-
-    private fun licenseChanged() {
-        ApplicationManager.getApplication().messageBus.syncPublisher(LicensingFacade.LicenseStateListener.TOPIC).licenseStateChanged(null)
-        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
     }
 
     fun testClosingTheEditorEndsEverything() {

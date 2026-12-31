@@ -3,18 +3,12 @@
     <name>Power Shatter</name>
     <vendor url="https://github.com/ardakazanci/PowerShatter">Arda Kazancı</vendor>
 
-    <product-descriptor code="PPOWERSHATTER" release-date="20261231" release-version="10" optional="true"/>
-
     <description><![CDATA[
     <p>Deleted code shatters like glass, and undo puts it back together.</p>
-    <p>Free:</p>
     <ul>
         <li>Deleted characters, words, selections and lines crack and break into pieces.</li>
         <li>Undo flies the pieces back to where the text was.</li>
         <li>An optional light mark around each character you type.</li>
-    </ul>
-    <p>With a subscription:</p>
-    <ul>
         <li>A line with an error gets a thin crack.</li>
         <li>When you fix the error, gold fills the crack, like the Japanese repair technique kintsugi.</li>
     </ul>
@@ -27,7 +21,7 @@
     <ul>
         <li>Shattering for deleted characters, words, selections and lines</li>
         <li>Reassembly on undo</li>
-        <li>Cracks on lines with errors, sealed with gold when they're fixed (subscription)</li>
+        <li>Cracks on lines with errors, sealed with gold when they're fixed</li>
         <li>Settings for each effect, intensity and reduced motion</li>
     </ul>
     ]]></change-notes>

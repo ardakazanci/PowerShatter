@@ -10,11 +10,9 @@ It isn't open source.
 2. You may build and run it on your own computer to review it, to report a
    problem, or to prepare a change for this repository.
 
-3. Without written permission from the copyright holder, you may not:
-   a. distribute, sell, rent or sublicense the software, changed or not, as
-      source code or in any other form;
-   b. use a version you built yourself in place of a subscription;
-   c. remove or get around the part that checks for a subscription.
+3. Without written permission from the copyright holder, you may not
+   distribute, sell, rent or sublicense the software, changed or not, as source
+   code or in any other form.
 
 4. If you submit a change to this repository, you allow the copyright holder to
    use, change and distribute it as part of Power Shatter, under any terms.
@@ -26,8 +24,7 @@ It isn't open source.
    and including commit 3cae285, remain available under the MIT License that
    came with them.
 
-7. Files that name another license are covered by that license. See
-   src/main/resources/license/NOTICE.txt.
+7. Files that name another license are covered by that license.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED. TO THE EXTENT THE LAW ALLOWS, THE COPYRIGHT HOLDER ISN'T LIABLE FOR
