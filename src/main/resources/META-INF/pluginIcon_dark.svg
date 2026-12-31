@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9C55FF"/><stop offset="1" stop-color="#3A1C85"/></linearGradient>
+    <radialGradient id="w" cx=".45" cy=".4" r=".55"><stop offset="0" stop-color="#EE6BDA" stop-opacity=".95"/><stop offset="1" stop-color="#EE6BDA" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9FBFF"/><stop offset=".45" stop-color="#7CC7FF"/><stop offset="1" stop-color="#5B6BF0"/></linearGradient>
+    <linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".5" stop-color="#FFC02E"/><stop offset="1" stop-color="#F08A00"/></linearGradient>
+  </defs>
+  <rect x="2" y="2" width="36" height="36" rx="8.5" fill="url(#t)"/>
+  <rect x="2" y="2" width="36" height="36" rx="8.5" fill="url(#w)"/>
+  <rect x="2.5" y="2.5" width="35" height="35" rx="8" fill="none" stroke="#FFFFFF" stroke-opacity=".45"/>
+  <g transform="rotate(-7 20 20)">
+    <g transform="translate(.6 3)" fill="#12062E" opacity=".35"><path d="M11 7.5h15.5a3 3 0 0 1 3 3v9l-4.7 2.8-2.8 7.2H11a3 3 0 0 1-3-3v-16a3 3 0 0 1 3-3z"/><path d="M34 17.4l-6.2 5 5.2 3.1z"/><path d="M26 24.3l5.6 3.4-1.9 5-5.6-1.3z"/></g>
+    <g transform="translate(0 1.5)" fill="#2F3BA8"><path d="M11 7.5h15.5a3 3 0 0 1 3 3v9l-4.7 2.8-2.8 7.2H11a3 3 0 0 1-3-3v-16a3 3 0 0 1 3-3z"/><path d="M34 17.4l-6.2 5 5.2 3.1z"/><path d="M26 24.3l5.6 3.4-1.9 5-5.6-1.3z"/></g>
+    <g fill="url(#g)"><path d="M11 7.5h15.5a3 3 0 0 1 3 3v9l-4.7 2.8-2.8 7.2H11a3 3 0 0 1-3-3v-16a3 3 0 0 1 3-3z"/><path d="M34 17.4l-6.2 5 5.2 3.1z"/><path d="M26 24.3l5.6 3.4-1.9 5-5.6-1.3z"/></g>
+    <path fill="#FFF" opacity=".4" d="M11 8.5h8L9 22V10.5a2 2 0 0 1 2-2z"/>
+    <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path stroke="#3A1A7A" stroke-opacity=".45" stroke-width="2.6" d="M23.4 7.8 18.6 14.6l3.9 2.9-9 4.2 1.7 3.7L8.2 27.8" transform="translate(.4 .8)"/>
+      <path stroke="url(#o)" stroke-width="2.2" d="M23.4 7.8 18.6 14.6l3.9 2.9-9 4.2 1.7 3.7L8.2 27.8"/>
+      <path stroke="#FFF9DC" stroke-width=".6" d="M23.4 7.8 18.6 14.6l3.9 2.9-9 4.2 1.7 3.7L8.2 27.8" transform="translate(-.3 -.4)"/>
+    </g>
+  </g>
+  <path fill="#FFF" d="M32.5 6.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/>
+</svg>

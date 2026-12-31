@@ -4,6 +4,7 @@ import com.intellij.openapi.components.service
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.ui.DialogPanel
+import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBRadioButton
 import com.intellij.ui.dsl.builder.AlignX
@@ -16,6 +17,8 @@ import com.intellij.ui.layout.not
 import io.github.ardakazanci.powershatter.actions.ToggleEffectsAction
 import io.github.ardakazanci.powershatter.engine.Intensity
 import io.github.ardakazanci.powershatter.events.ShatterService
+import io.github.ardakazanci.powershatter.license.Subscription
+import java.awt.Component
 import java.awt.event.HierarchyEvent
 import java.awt.event.HierarchyListener
 import javax.swing.AbstractButton
@@ -76,6 +79,14 @@ class ShatterConfigurable : BoundConfigurable("Power Shatter") {
                                 .bindTo(ShatterSettings.Choices::repairsErrors)
                                 .whenChosen { if (it) play(Demo.ERROR) }
                         }.enabledIf(errors.selected)
+                        val subscription = service<Subscription>()
+                        if (!subscription.isActive) row {
+                            comment("These two effects need a subscription. <a>Subscribe or start a trial</a>") {
+                                // The IDE's dialog for it only shows once the settings are closed, so press OK there.
+                                DialogWrapper.findInstance(it.source as? Component)?.clickDefaultButton()
+                                subscription.request()
+                            }
+                        }
                     }
                     row {
                         typing = checkBox("Leave a light mark when you type").bindTo(ShatterSettings.Choices::marksTyping)

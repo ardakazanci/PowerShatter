@@ -153,3 +153,15 @@ The targets are 1 ms on average to capture a character and 4 ms to draw a frame.
 The plugin was disabled and enabled again in a separate IDE while pieces were flying, while undo was hiding text and while a crack was on screen. Each time its classes were freed, and the editor kept no component or highlighter from it. With only a finished crack on screen, none of the plugin's timers run.
 
 **Known limit:** if the plugin is unloaded at the very moment its settings page closes, the IDE may ask for a restart. The classes are still freed shortly after, and 0.4 seconds later unloading works.
+
+## Subscription: only the error effects
+
+**Choice:** deleting and undoing are free, and cracks on errors and their gold need a subscription. JetBrains Marketplace calls this freemium. The IDE gets the license from JetBrains, and the plugin checks its signature with code adapted from JetBrains' own example. The plugin itself never uses the network.
+
+The settings preview plays the paid effects without a subscription, so they can be seen before buying.
+
+**Trade-off:** anyone who can read the code can also remove the check. The license forbids it, but nothing prevents it. Obfuscating the released version wouldn't help while the source is public.
+
+## Subscription: local builds have everything
+
+A version that ends in `-SNAPSHOT` doesn't ask for a subscription, so the paid effects can be worked on. The version is written to a file at build time, because the platform's API for reading it became internal in 2026.3.
