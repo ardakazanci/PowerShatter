@@ -7,27 +7,20 @@ import kotlin.random.Random
 /** A flying piece. [x] and [y] are the position of its center; [content] is whatever the renderer draws there. */
 class Shard<T> internal constructor(
     val content: T,
-    private val path: List<Segment>,
-    private val timeline: Timeline,
+    private val motion: Motion,
 ) {
     private var age = 0.0
-    private var time = 0.0
-    private var segment = path.first()
+    private var pose = motion.at(age)
 
-    init {
-        advance(0.0)
-    }
-
-    val x: Double get() = segment.x(time)
-    val y: Double get() = segment.y(time)
-    val angle: Double get() = segment.angle(time)
-    val opacity: Double get() = timeline.opacity(age)
-    val isGone: Boolean get() = timeline.isOver(age)
+    val x: Double get() = pose.x
+    val y: Double get() = pose.y
+    val angle: Double get() = pose.angle
+    val opacity: Double get() = pose.opacity
+    val isGone: Boolean get() = motion.isOver(age)
 
     internal fun advance(seconds: Double) {
         age += seconds
-        time = timeline.pathTime(age)
-        segment = path.last { it.start <= time }
+        pose = motion.at(age)
     }
 }
 
@@ -114,24 +107,28 @@ class ShardSimulation<T>(private val random: Random = Random.Default) {
             if (active.size >= MAX_SHARDS) return
             val lifetime = random.nextDouble(kind.minLifetime, kind.maxLifetime)
             val path = planPath(launch(kind.force, tile, piece, lineHeight), ledges, piece, lineHeight, lifetime, random)
-            active += Shard(content, path, Breaking(timing, lifetime))
+            active += Shard(content, Falling(path, timing, lifetime))
         }
     }
 
     /**
-     * Flies the pieces of [tiles] back into place. The ones furthest from [origin] go first. It replaces
-     * everything else that's moving, so quick undos don't pile up.
+     * Scatters the pieces of [tiles] and flies them back into place. The ones furthest from [origin] tend to
+     * go first, but every piece has its own start, speed and curve. It replaces everything else that's
+     * moving, so quick undos don't pile up.
      */
     fun assemble(kind: ShatterKind, origin: Vec, tiles: List<Tile<T>>, lineHeight: Double) {
         clear()
         if (tiles.isEmpty()) return
         val wave = Wave(kind, origin, tiles, lineHeight)
-        val doneAt = wave.spread + kind.returnTime
+        val longestWait = kind.returnTime * STRAGGLING
+        val doneAt = wave.spread + longestWait + kind.returnTime
         for (tile in tiles) {
-            val timeline = Returning(wave.spread - wave.reach(tile), kind.returnTime, doneAt)
             for ((piece, content) in tile.pieces) {
                 if (active.size >= MAX_SHARDS) break
-                active += Shard(content, listOf(launch(kind.force, tile, piece, lineHeight)), timeline)
+                val home = Vec(tile.x + piece.center.x, tile.y + piece.center.y)
+                val leavesAt = wave.spread - wave.reach(tile) + random.nextDouble(longestWait)
+                val flight = kind.returnTime * random.nextDouble(FASTEST_FLIGHT, 1.0)
+                active += Shard(content, Returning(home, lineHeight, kind.force, random, leavesAt, flight, doneAt))
             }
         }
         assemblyLeft = doneAt
@@ -180,5 +177,9 @@ class ShardSimulation<T>(private val random: Random = Random.Default) {
 
         /** Lets the pieces come apart a little before they freeze, so the pause is visible. */
         private const val CRACKED_BEFORE_PAUSE = 0.02
+
+        /** How long a returning piece may wait, and how short its flight may be, compared to the longest flight. */
+        private const val STRAGGLING = 0.55
+        private const val FASTEST_FLIGHT = 0.6
     }
 }

@@ -60,7 +60,13 @@ The text is back in the document as soon as undo runs, so without hiding it, the
 
 **Choice:** a temporary highlighter with a transparent text color, one layer above the selection. It hides only the letters. The selection, the caret line and other backgrounds look normal, and the document isn't touched.
 
-**Trade-off:** a highlighter that's left behind would leave text invisible. It's removed when the pieces arrive, which takes at most 0.46 seconds, and also on any change to the document, on an error, and when the editor closes or the plugin is unloaded.
+**Trade-off:** a highlighter that's left behind would leave text invisible. It's removed when the pieces arrive, which takes at most 0.75 seconds, and also on any change to the document, on an error, and when the editor closes or the plugin is unloaded.
+
+## Undo: don't rewind the fall
+
+At first the return played the fall backwards. All pieces of a character left together, took equally long and started close to home, so the text seemed to slide in as a block.
+
+**Choice:** every piece gets its own direction, distance, start, speed, curve and spin. It bursts out, tumbles, and is pulled home. Characters further from the caret still tend to go first.
 
 ## Undo: read the text when it's done
 

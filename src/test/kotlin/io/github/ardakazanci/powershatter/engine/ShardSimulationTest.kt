@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.hypot
 import kotlin.random.Random
 
 class ShardSimulationTest {
@@ -96,7 +97,7 @@ class ShardSimulationTest {
                 simulation.advance(0.001)
                 steps++
             }
-            assertTrue("$kind takes $steps ms", steps in 200..500)
+            assertTrue("$kind takes $steps ms", steps in 350..800)
             for ((i, shard) in simulation.shards.withIndex()) {
                 val center = pieces[i % pieces.size].first.center
                 assertEquals(100 + i / pieces.size * WIDTH + center.x, shard.x, 0.01)
@@ -107,6 +108,26 @@ class ShardSimulationTest {
             simulation.advance(0.11)
             assertTrue(simulation.isIdle)
         }
+    }
+
+    @Test
+    fun `pieces scatter in all directions and return one by one`() {
+        val simulation = returning(ShatterKind.LINE)
+        fun offsets() = simulation.shards.mapIndexed { i, shard ->
+            val center = pieces[i % pieces.size].first.center
+            Vec(shard.x - (100 + i / pieces.size * WIDTH + center.x), shard.y - (50 + center.y))
+        }
+        val start = offsets().map { hypot(it.x, it.y) }
+        simulation.advance(0.08)
+        val scattered = offsets()
+        assertTrue("they burst out", scattered.sumOf { hypot(it.x, it.y) } > start.sum() * 1.5)
+        val corners = scattered.groupingBy { (it.x > 0) to (it.y > 0) }.eachCount()
+        assertEquals("$corners", 4, corners.size)
+
+        simulation.advance(0.32)
+        val distances = offsets().map { hypot(it.x, it.y) }
+        assertTrue("some are home", distances.count { it < HEIGHT / 4 } > distances.size / 10)
+        assertTrue("some are far away", distances.count { it > HEIGHT } > distances.size / 10)
     }
 
     @Test
