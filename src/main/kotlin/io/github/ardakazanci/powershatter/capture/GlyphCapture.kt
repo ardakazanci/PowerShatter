@@ -24,6 +24,8 @@ data class CapturedGlyph(
     val ascent: Int,
     val font: Font,
     val color: Color,
+    /** Where the text started in the document when it was captured. */
+    val offset: Int = 0,
 )
 
 /**
@@ -112,6 +114,7 @@ private fun captureGlyph(editor: Editor, startOffset: Int, endOffset: Int, style
         ascent = editor.ascent,
         font = UIUtil.getFontWithFallbackIfNeeded(font, text),
         color = style.color,
+        offset = startOffset,
     )
 }
 
@@ -145,7 +148,8 @@ private class TextStyles(private val editor: Editor, startOffset: Int, endOffset
     }
 
     private fun overlay(target: TextAttributes, source: TextAttributes) {
-        source.foregroundColor?.let { target.foregroundColor = it }
+        // Skip text that's hidden while its pieces come together, and use the color it really has.
+        source.foregroundColor?.takeIf { it.alpha > 0 }?.let { target.foregroundColor = it }
         if (source.fontType != Font.PLAIN) target.fontType = source.fontType
     }
 }

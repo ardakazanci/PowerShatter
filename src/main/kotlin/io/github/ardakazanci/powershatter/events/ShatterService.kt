@@ -7,11 +7,12 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
+import com.intellij.openapi.editor.event.DocumentEvent
+import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.editor.ex.util.EditorUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.util.Disposer
-import io.github.ardakazanci.powershatter.capture.Deletion
 import io.github.ardakazanci.powershatter.render.ShardSprites
 import io.github.ardakazanci.powershatter.render.ShatterOverlay
 import io.github.ardakazanci.powershatter.settings.EffectsState
@@ -23,20 +24,39 @@ class ShatterService : Disposable {
     private val sprites = ShardSprites()
     private val overlays = HashMap<Editor, ShatterOverlay>()
 
+    /** Any change, including the next undo, ends a return that's still running. */
+    private val finishBeforeChange = object : DocumentListener {
+        override fun beforeDocumentChange(event: DocumentEvent) {
+            if (!ApplicationManager.getApplication().isDispatchThread) return
+            skipEffectOnError({}) {
+                overlays.forEach { (editor, overlay) -> if (editor.document === event.document) overlay.finishAssembly() }
+            }
+        }
+    }
+
     init {
-        val listener = DeletionListener({ service<EffectsState>().enabled }, ::visibleArea, ::shatter)
-        EditorFactory.getInstance().eventMulticaster.addDocumentListener(listener, this)
-        ApplicationManager.getApplication().messageBus.connect(this)
-            .subscribe(AnActionListener.TOPIC, listener)
+        val isEnabled = { service<EffectsState>().enabled }
+        val deletions = DeletionListener(isEnabled, ::visibleArea) { editor, deleted -> overlay(editor)?.shatter(deleted) }
+        val undo = UndoListener(isEnabled, ::areaAfterScrolling) { editor, restored -> overlay(editor)?.assemble(restored) }
+
+        val documents = EditorFactory.getInstance().eventMulticaster
+        documents.addDocumentListener(finishBeforeChange, this)
+        documents.addDocumentListener(deletions, this)
+        documents.addDocumentListener(undo, this)
+        val actions = ApplicationManager.getApplication().messageBus.connect(this)
+        actions.subscribe(AnActionListener.TOPIC, deletions)
+        actions.subscribe(AnActionListener.TOPIC, undo)
     }
 
     private fun visibleArea(editor: Editor): Rectangle? =
         if (editor.contentComponent.isShowing) editor.scrollingModel.visibleArea else null
 
-    private fun shatter(editor: Editor, deletions: List<Deletion>) {
-        if (editor.isDisposed) return
-        overlays.getOrPut(editor) { createOverlay(editor) }.shatter(deletions)
-    }
+    /** Undo can scroll to the text it restores, and the pieces belong where that ends. */
+    private fun areaAfterScrolling(editor: Editor): Rectangle? =
+        if (editor.contentComponent.isShowing) editor.scrollingModel.visibleAreaOnScrollingFinished else null
+
+    private fun overlay(editor: Editor): ShatterOverlay? =
+        if (editor.isDisposed) null else overlays.getOrPut(editor) { createOverlay(editor) }
 
     private fun createOverlay(editor: Editor): ShatterOverlay {
         val overlay = ShatterOverlay(editor, sprites)

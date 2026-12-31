@@ -3,9 +3,15 @@ package io.github.ardakazanci.powershatter.render
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.markup.HighlighterLayer
+import com.intellij.openapi.editor.markup.HighlighterTargetArea
+import com.intellij.openapi.editor.markup.RangeHighlighter
+import com.intellij.openapi.editor.markup.TextAttributes
 import com.intellij.ui.scale.JBUIScale
 import com.intellij.util.ui.TimerUtil
+import io.github.ardakazanci.powershatter.capture.CapturedGlyph
 import io.github.ardakazanci.powershatter.capture.Deletion
+import io.github.ardakazanci.powershatter.capture.Restoration
 import io.github.ardakazanci.powershatter.capture.spread
 import io.github.ardakazanci.powershatter.capture.textLedges
 import io.github.ardakazanci.powershatter.engine.ShardSimulation
@@ -14,6 +20,7 @@ import io.github.ardakazanci.powershatter.engine.Vec
 import java.awt.AlphaComposite
 import java.awt.BasicStroke
 import java.awt.Color
+import java.awt.Font
 import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.Rectangle
@@ -34,6 +41,9 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
     private val layer = ShardLayer()
     private val timer = TimerUtil.createNamedTimer("Power Shatter", FRAME_MILLIS) { onFrame() }
     private var lastFrame = 0L
+
+    /** Hides restored text while its pieces fly back. Every way out of the animation has to clear it. */
+    internal val hidden = ArrayList<RangeHighlighter>()
 
     private val resizeListener = object : ComponentAdapter() {
         override fun componentResized(e: ComponentEvent) = fitToContent()
@@ -83,12 +93,64 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
             val origin = Vec(deletion.origin.x + shift.x, deletion.origin.y + shift.y)
             simulation.shatter(deletion.kind, origin, tiles, lineHeight, if (deletion.kind.isLarge) ledges else emptyList())
         }
-        if (simulation.isIdle) return
-        if (!timer.isRunning) {
+        start(null)
+    }
+
+    /**
+     * Flies pieces back to form restored text. The real text is hidden until they arrive, but it's in the
+     * document the whole time.
+     */
+    fun assemble(restoration: Restoration) {
+        try {
+            flyBack(restoration)
+        } catch (e: Exception) {
+            stop(e)
+        }
+    }
+
+    private fun flyBack(restoration: Restoration) {
+        reveal()
+        val before = shardBounds(simulation)
+        val glyphs = spread(restoration.glyphs, simulation.budgetWhenEmpty)
+        if (glyphs.isEmpty()) return
+        val piecesEach = minOf(simulation.budgetWhenEmpty / glyphs.size, restoration.kind.maxPieces)
+        val scale = sprites.scaleFor(glyphs, JBUIScale.sysScale(editor.contentComponent).toDouble())
+        val tiles = glyphs.map { Tile(it.x, it.y, it.width, sprites.get(it, scale, piecesEach)) }
+        simulation.assemble(restoration.kind, restoration.origin, tiles, editor.lineHeight.toDouble())
+        hide(glyphs)
+        start(before)
+    }
+
+    /** Ends a return early, because the text is about to change and its pieces would be out of place. */
+    fun finishAssembly() {
+        if (hidden.isEmpty()) return
+        val before = shardBounds(simulation)
+        reveal()
+        simulation.clear()
+        before?.let(::repaint)
+    }
+
+    private fun start(previous: Rectangle?) {
+        if (simulation.isIdle) {
+            reveal()
+        } else if (!timer.isRunning) {
             lastFrame = System.nanoTime()
             timer.start()
         }
-        repaintShards(null)
+        repaintShards(previous)
+    }
+
+    private fun hide(glyphs: List<CapturedGlyph>) {
+        for (range in joinRanges(glyphs)) {
+            hidden += editor.markupModel.addRangeHighlighter(
+                range.first, range.last + 1, HighlighterLayer.SELECTION + 1, INVISIBLE, HighlighterTargetArea.EXACT_RANGE,
+            )
+        }
+    }
+
+    private fun reveal() {
+        hidden.forEach { if (it.isValid) it.dispose() }
+        hidden.clear()
     }
 
     /**
@@ -125,6 +187,7 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
             // After a long stall, carry on from where the effect was instead of skipping it.
             simulation.advance(((now - lastFrame) / 1e9).coerceAtMost(MAX_FRAME_SECONDS))
             lastFrame = now
+            if (!simulation.isAssembling) reveal()
             repaintShards(before)
             if (simulation.isIdle) {
                 timer.stop()
@@ -143,6 +206,7 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
 
     private fun stop(cause: Exception) {
         LOG.warn("Effect stopped", cause)
+        reveal()
         timer.stop()
         simulation.clear()
         layer.release()
@@ -152,6 +216,7 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
     private fun fitToContent() = setBounds(0, 0, editor.contentComponent.width, editor.contentComponent.height)
 
     override fun dispose() {
+        reveal()
         timer.stop()
         simulation.clear()
         layer.release()
@@ -168,7 +233,21 @@ class ShatterOverlay(private val editor: Editor, private val sprites: ShardSprit
 
         /** Pieces fade before they fall further than this, in line heights. */
         const val MAX_FALL = 11
+
+        val INVISIBLE = TextAttributes(Color(0, 0, 0, 0), null, null, null, Font.PLAIN)
     }
+}
+
+/** Offsets that the glyphs cover. Neighbors are joined, also across a single blank. */
+internal fun joinRanges(glyphs: List<CapturedGlyph>): List<IntRange> {
+    val joined = ArrayList<IntRange>()
+    for (glyph in glyphs.sortedBy { it.offset }) {
+        val range = glyph.offset until glyph.offset + glyph.text.length
+        val last = joined.lastOrNull()
+        if (last != null && range.first - last.last <= 2) joined[joined.lastIndex] = last.first..range.last
+        else joined += range
+    }
+    return joined
 }
 
 internal fun paintShards(g: Graphics2D, simulation: ShardSimulation<ShardSprite>) {

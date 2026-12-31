@@ -53,3 +53,25 @@ Each piece's path, including its bounces, is worked out when it breaks. After th
 ## Large deletions: only what's visible
 
 Only text in the visible area is read, so deleting 500 lines costs the same as deleting one screen. Past 240 characters, neighbors with the same style break as one piece. If there are still too many, some are left out evenly.
+
+## Undo: hide the restored text with a highlighter
+
+The text is back in the document as soon as undo runs, so without hiding it, the pieces would fly to text that's already there.
+
+**Choice:** a temporary highlighter with a transparent text color, one layer above the selection. It hides only the letters. The selection, the caret line and other backgrounds look normal, and the document isn't touched.
+
+**Trade-off:** a highlighter that's left behind would leave text invisible. It's removed when the pieces arrive, which takes at most 0.75 seconds, and also on any change to the document, on an error, and when the editor closes or the plugin is unloaded.
+
+## Undo: don't rewind the fall
+
+At first the return played the fall backwards. All pieces of a character left together, took equally long and started close to home, so the text seemed to slide in as a block.
+
+**Choice:** every piece gets its own direction, distance, start, speed, curve and spin. It bursts out, tumbles, and is pulled home. Characters further from the caret still tend to go first.
+
+## Undo: read the text when it's done
+
+One undo can apply many changes. Past about fifty, for example after holding Backspace, the platform switches the document to bulk mode, where the editor has no layout. So during undo only the offsets of restored text are followed, and the text is read once undo has finished.
+
+If undo replaces or moves text, it's reverting something like a rename, and there's no effect. Text that was cut does come back in pieces, because undo can't tell it from a deletion.
+
+Redo has no effect of its own. It only ends a return that's still running.

@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.hypot
 import kotlin.random.Random
 
 class ShardSimulationTest {
@@ -80,6 +81,63 @@ class ShardSimulationTest {
         }
         val line = ShatterKind.LINE
         assertTrue(line.maxSpread + 0.02 + line.hitStop + line.maxLifetime <= 0.9)
+    }
+
+    private fun returning(kind: ShatterKind): ShardSimulation<Unit> {
+        val tiles = List(10) { Tile(100 + it * WIDTH, 50.0, WIDTH, pieces) }
+        return ShardSimulation<Unit>(Random(7)).apply { assemble(kind, Vec(100.0, 59.0), tiles, HEIGHT) }
+    }
+
+    @Test
+    fun `pieces return to where they belong before they fade`() {
+        for (kind in ShatterKind.entries) {
+            val simulation = returning(kind)
+            var steps = 0
+            while (simulation.isAssembling) {
+                simulation.advance(0.001)
+                steps++
+            }
+            assertTrue("$kind takes $steps ms", steps in 350..800)
+            for ((i, shard) in simulation.shards.withIndex()) {
+                val center = pieces[i % pieces.size].first.center
+                assertEquals(100 + i / pieces.size * WIDTH + center.x, shard.x, 0.01)
+                assertEquals(50 + center.y, shard.y, 0.01)
+                assertEquals(0.0, shard.angle, 0.01)
+                assertTrue(shard.opacity > 0.95)
+            }
+            simulation.advance(0.11)
+            assertTrue(simulation.isIdle)
+        }
+    }
+
+    @Test
+    fun `pieces scatter in all directions and return one by one`() {
+        val simulation = returning(ShatterKind.LINE)
+        fun offsets() = simulation.shards.mapIndexed { i, shard ->
+            val center = pieces[i % pieces.size].first.center
+            Vec(shard.x - (100 + i / pieces.size * WIDTH + center.x), shard.y - (50 + center.y))
+        }
+        val start = offsets().map { hypot(it.x, it.y) }
+        simulation.advance(0.08)
+        val scattered = offsets()
+        assertTrue("they burst out", scattered.sumOf { hypot(it.x, it.y) } > start.sum() * 1.5)
+        val corners = scattered.groupingBy { (it.x > 0) to (it.y > 0) }.eachCount()
+        assertEquals("$corners", 4, corners.size)
+
+        simulation.advance(0.32)
+        val distances = offsets().map { hypot(it.x, it.y) }
+        assertTrue("some are home", distances.count { it < HEIGHT / 4 } > distances.size / 10)
+        assertTrue("some are far away", distances.count { it > HEIGHT } > distances.size / 10)
+    }
+
+    @Test
+    fun `a return starts scattered and replaces what was moving`() {
+        val simulation = simulation(ShatterKind.LINE)
+        simulation.assemble(ShatterKind.WORD, Vec(0.0, 0.0), listOf(Tile(100.0, 50.0, WIDTH, pieces)), HEIGHT)
+        assertEquals(pieces.size, simulation.shards.size)
+        assertTrue(simulation.cracks.isEmpty())
+        assertTrue(simulation.shards.zip(pieces).all { (shard, piece) -> shard.y != 50 + piece.first.center.y })
+        assertTrue(simulation.shards.all { it.opacity == 0.0 })
     }
 
     @Test
