@@ -1,5 +1,15 @@
 # Power Shatter
 
+<p>
+  <a href="https://github.com/ardakazanci/PowerShatter/issues?q=is%3Aissue+label%3Aroadmap"><img src="https://img.shields.io/badge/Status-Work_in_progress-F5A623" alt="Status: work in progress"></a>
+  <a href="https://github.com/ardakazanci/PowerShatter/issues/1"><img src="https://img.shields.io/badge/JetBrains_IDEs-2025.3%2B_planned-000000?logo=jetbrains" alt="Planned support: JetBrains IDEs 2025.3 and later"></a>
+  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&amp;logoColor=white" alt="Built with Kotlin"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ardakazanci/PowerShatter?color=blue" alt="License: MIT"></a>
+  <a href="https://github.com/ardakazanci/PowerShatter/issues"><img src="https://img.shields.io/github/issues/ardakazanci/PowerShatter" alt="Open issues"></a>
+  <a href="https://github.com/sponsors/ardakazanci"><img src="https://img.shields.io/badge/Sponsor-EA4AAA?logo=githubsponsors&amp;logoColor=white" alt="Sponsor on GitHub"></a>
+  <a href="https://buymeacoffee.com/ardakazanci"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-Support-FFDD00?logo=buymeacoffee&amp;logoColor=000000" alt="Support on Buy Me a Coffee"></a>
+</p>
+
 ![Power Shatter: the words "work in progress" breaking into glass shards inside a code editor](docs/images/work-in-progress.svg)
 
 > [!WARNING]
@@ -40,6 +50,10 @@ The first release, v0.1, is planned to cover everything up to and including sett
 ## Compatibility
 
 The plan is to support JetBrains IDEs from version 2025.3 onwards, without depending on any specific language.
+
+## Support
+
+If you'd like to support the project, you can [sponsor it on GitHub](https://github.com/sponsors/ardakazanci) or [buy me a coffee](https://buymeacoffee.com/ardakazanci).
 
 ## License
 
