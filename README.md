@@ -19,14 +19,14 @@ Power Shatter is a plugin for JetBrains IDEs that applies its effects to the cod
 
 ## Effects
 
-| When you... | The editor... | |
-|---|---|---|
-| Delete a character | Breaks it into a few falling pieces | Free |
-| Delete a word or selection | Spreads a crack from the caret, then breaks the characters in sequence | Free |
-| Delete a line | Cracks it, pauses the pieces briefly, then shatters it | Free |
-| Undo a deletion | Flies the pieces back to rebuild the text | Free |
-| Leave an error in the code | Draws a thin crack on that line | Subscription |
-| Fix the error | Seals the crack with gold | Subscription |
+| When you... | The editor... |
+|---|---|
+| Delete a character | Breaks it into a few falling pieces |
+| Delete a word or selection | Spreads a crack from the caret, then breaks the characters in sequence |
+| Delete a line | Cracks it, pauses the pieces briefly, then shatters it |
+| Undo a deletion | Flies the pieces back to rebuild the text |
+| Leave an error in the code | Draws a thin crack on that line |
+| Fix the error | Seals the crack with gold |
 
 Choose the effects, their intensity and reduced motion in **Settings | Editor | Power Shatter**.
 
@@ -54,10 +54,12 @@ Power Shatter supports JetBrains IDEs from version 2025.3 onwards and doesn't de
 
 ## Support
 
-If you'd like to support the project, you can [sponsor it on GitHub](https://github.com/sponsors/ardakazanci) or [buy me a coffee](https://buymeacoffee.com/ardakazanci).
+Power Shatter is free, with every effect included. If you enjoy it, it would make me very happy if you star the project and [follow me on GitHub](https://github.com/ardakazanci).
+
+You can also [sponsor the project on GitHub](https://github.com/sponsors/ardakazanci) or [buy me a coffee](https://buymeacoffee.com/ardakazanci).
 
 ## License
 
-The source code is public, but it isn't open source. You can read it, and build it to review it or suggest a change, but not distribute it or use it in place of a subscription. See the [license](LICENSE). Released versions are covered by the [end user license agreement](docs/EULA.md).
+The source code is public, but it isn't open source. You can read it, and build it to review it or suggest a change, but not distribute it. See the [license](LICENSE). Released versions are covered by the [end user license agreement](docs/EULA.md).
 
 Code published up to commit `3cae285` remains available under the MIT License.

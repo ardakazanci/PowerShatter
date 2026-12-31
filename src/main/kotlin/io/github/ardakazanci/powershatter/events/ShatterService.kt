@@ -13,8 +13,6 @@ import com.intellij.openapi.editor.ex.util.EditorUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.util.Disposer
-import com.intellij.ui.LicensingFacade
-import io.github.ardakazanci.powershatter.license.Subscription
 import io.github.ardakazanci.powershatter.render.ErrorCracks
 import io.github.ardakazanci.powershatter.render.ShardSprites
 import io.github.ardakazanci.powershatter.render.ShatterOverlay
@@ -28,7 +26,6 @@ class ShatterService : Disposable {
     private val choices get() = service<ShatterSettings>().state
     private val overlays = HashMap<Editor, ShatterOverlay>()
     private val trackers = HashMap<Editor, ErrorTracker>()
-    private var isDisposed = false
 
     /** Any change, including the next undo, ends a return that's still running. */
     private val finishBeforeChange = object : DocumentListener {
@@ -59,12 +56,11 @@ class ShatterService : Disposable {
         actions.subscribe(AnActionListener.TOPIC, deletions)
         actions.subscribe(AnActionListener.TOPIC, undo)
         actions.subscribe(AnActionListener.TOPIC, typing)
-        actions.subscribe(LicensingFacade.LicenseStateListener.TOPIC, LicensingFacade.LicenseStateListener { licenseChanged() })
     }
 
     /** Takes the offsets of all errors in [editor], or null if they aren't being looked for. */
     internal fun analyzed(editor: Editor, errors: List<Int>?) {
-        if (errors == null || !showsErrors()) {
+        if (errors == null || !choices.showsErrors()) {
             trackers[editor]?.let(Disposer::dispose)
         } else if (canShowEffects(editor)) {
             val tracker = trackers[editor] ?: if (errors.isEmpty()) return else createTracker(editor)
@@ -74,7 +70,7 @@ class ShatterService : Disposable {
 
     /** Adds or removes cracks to match the settings. The other effects pick up new settings when they next start. */
     fun choicesChanged() = skipEffectOnError({}) {
-        if (!showsErrors()) {
+        if (!choices.showsErrors()) {
             trackers.values.toList().forEach(Disposer::dispose)
             return@skipEffectOnError
         }
@@ -84,13 +80,6 @@ class ShatterService : Disposable {
             if (editor in trackers || !canShowEffects(editor) || !canTrustErrors(project)) continue
             analyzed(editor, findErrors(project, editor.document))
         }
-    }
-
-    private fun showsErrors() = choices.showsErrors() && service<Subscription>().isActive
-
-    /** Licenses can change on any thread. */
-    private fun licenseChanged() {
-        ApplicationManager.getApplication().invokeLater(::choicesChanged) { isDisposed }
     }
 
     private fun createTracker(editor: Editor): ErrorTracker {
@@ -119,7 +108,6 @@ class ShatterService : Disposable {
     }
 
     override fun dispose() {
-        isDisposed = true
         overlays.values.toList().forEach(Disposer::dispose)
         trackers.values.toList().forEach(Disposer::dispose)
         sprites.clear()

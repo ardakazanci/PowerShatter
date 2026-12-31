@@ -7,10 +7,8 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.util.ui.UIUtil
 import io.github.ardakazanci.powershatter.engine.Intensity
-import io.github.ardakazanci.powershatter.license.Subscription
 import javax.swing.AbstractButton
 import javax.swing.JComponent
-import javax.swing.JEditorPane
 
 class ShatterConfigurableTest : BasePlatformTestCase() {
     private lateinit var page: ShatterConfigurable
@@ -19,7 +17,6 @@ class ShatterConfigurableTest : BasePlatformTestCase() {
 
     override fun setUp() {
         super.setUp()
-        service<Subscription>().isLocalBuild = true
         page = ShatterConfigurable()
         component = page.createComponent()
         page.reset()
@@ -67,20 +64,6 @@ class ShatterConfigurableTest : BasePlatformTestCase() {
         button("Enable effects").doClick()
         assertFalse(button("Break deleted lines").isEnabled)
         assertFalse(button("Play").isEnabled)
-    }
-
-    fun testSaysWhatNeedsASubscription() {
-        val subscription = service<Subscription>()
-        fun offers(shown: JComponent) = UIUtil.findComponentsOfType(shown, JEditorPane::class.java).count { "subscription" in it.text }
-        assertEquals(0, offers(component))
-        subscription.isLocalBuild = false
-        val other = ShatterConfigurable()
-        try {
-            assertEquals(1, offers(other.createComponent()))
-        } finally {
-            other.disposeUIResources()
-            subscription.isLocalBuild = true
-        }
     }
 
     fun testLoadingSavedChoicesDoesNotPlayAnything() {

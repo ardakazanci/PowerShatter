@@ -59,12 +59,5 @@ intellijPlatform {
     }
 }
 
-tasks.processResources {
-    val version = project.version.toString()
-    inputs.property("version", version)
-    // Tells the plugin whether it's a local build. The API for asking the IDE is internal.
-    filesMatching("license/version.txt") { expand("version" to version) }
-}
-
 // Otherwise Gradle refuses to run both in one build.
 tasks.verifyPluginSignature { dependsOn(tasks.signPlugin) }
