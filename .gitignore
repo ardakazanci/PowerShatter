@@ -18,3 +18,10 @@ build/
 *.pem
 *.key
 *.crt
+
+# Public certificates for checking licenses. No keys.
+!src/main/resources/license/jetbrains-roots.pem
+!src/test/resources/license/test-root.pem
+
+# Videos and other release files that are too big for the repository
+release/

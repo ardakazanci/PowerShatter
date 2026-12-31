@@ -1,0 +1,4 @@
+Power Shatter checks its subscription with code adapted from
+https://github.com/JetBrains/marketplace-makemecoffee-plugin
+Copyright JetBrains s.r.o. Licensed under the Apache License, Version 2.0 (see Apache-2.0.txt).
+Changed: rewritten in Kotlin, with the certificates in a separate file and the clock as a parameter.

@@ -2,31 +2,33 @@
 
 <p>
   <a href="https://github.com/ardakazanci/PowerShatter/issues?q=is%3Aissue+label%3Aroadmap"><img src="https://img.shields.io/badge/Status-Work_in_progress-F5A623" alt="Status: work in progress"></a>
-  <a href="https://github.com/ardakazanci/PowerShatter/issues/1"><img src="https://img.shields.io/badge/JetBrains_IDEs-2025.3%2B_planned-000000?logo=jetbrains" alt="Planned support: JetBrains IDEs 2025.3 and later"></a>
+  <a href="https://plugins.jetbrains.com"><img src="https://img.shields.io/badge/JetBrains_IDEs-2025.3%2B-000000?logo=jetbrains" alt="For JetBrains IDEs 2025.3 and later"></a>
   <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&amp;logoColor=white" alt="Built with Kotlin"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/ardakazanci/PowerShatter?color=blue" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Source_available-blue" alt="License: source available"></a>
   <a href="https://github.com/ardakazanci/PowerShatter/issues"><img src="https://img.shields.io/github/issues/ardakazanci/PowerShatter" alt="Open issues"></a>
   <a href="https://github.com/sponsors/ardakazanci"><img src="https://img.shields.io/badge/Sponsor-EA4AAA?logo=githubsponsors&amp;logoColor=white" alt="Sponsor on GitHub"></a>
   <a href="https://buymeacoffee.com/ardakazanci"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-Support-FFDD00?logo=buymeacoffee&amp;logoColor=000000" alt="Support on Buy Me a Coffee"></a>
 </p>
 
-![Power Shatter: the words "work in progress" breaking into glass shards inside a code editor](docs/images/work-in-progress.svg)
+![A deleted line of code shatters like glass, and undo puts it back together](docs/images/marketplace/shatter-and-undo.gif)
 
-> [!WARNING]
-> **Work in progress.** There's no release to install yet. So far, deleted characters, words, selections and lines shatter, and undo puts them back together. Lines with errors crack, and fixing the error seals the crack with gold. Settings are under **Settings | Editor | Power Shatter**. The rest of this README describes what's planned.
+> [!NOTE]
+> **Not released yet.** Version 1.0 is being prepared for JetBrains Marketplace.
 
 Power Shatter is a plugin for JetBrains IDEs that applies its effects to the code itself, rather than around the caret. Delete some code and it breaks like glass. Undo, and the pieces fly back together. Fix an error, and the crack it left is sealed with gold, like [kintsugi](https://en.wikipedia.org/wiki/Kintsugi).
 
-## Planned effects
+## Effects
 
-| When you... | The editor... |
-|---|---|
-| Delete a character | Breaks it into a few falling pieces |
-| Delete a word or selection | Spreads a crack from the caret, then breaks the characters in sequence |
-| Delete a line | Cracks it, pauses the pieces briefly, then shatters it |
-| Undo a deletion | Flies the pieces back to rebuild the text |
-| Leave an error in the code | Draws a thin crack on that line |
-| Fix the error | Seals the crack with gold |
+| When you... | The editor... | |
+|---|---|---|
+| Delete a character | Breaks it into a few falling pieces | Free |
+| Delete a word or selection | Spreads a crack from the caret, then breaks the characters in sequence | Free |
+| Delete a line | Cracks it, pauses the pieces briefly, then shatters it | Free |
+| Undo a deletion | Flies the pieces back to rebuild the text | Free |
+| Leave an error in the code | Draws a thin crack on that line | Subscription |
+| Fix the error | Seals the crack with gold | Subscription |
+
+Choose the effects, their intensity and reduced motion in **Settings | Editor | Power Shatter**.
 
 ## Design rules
 
@@ -44,12 +46,11 @@ Power Shatter is a plugin for JetBrains IDEs that applies its effects to the cod
 - [x] Reassembly on undo
 - [x] Settings, including intensity and reduced motion
 - [x] Error cracks and gold repair
-
-The first release, v0.1, is planned to cover everything up to and including settings. Error cracks and gold repair are planned for v0.2.
+- [ ] Release on JetBrains Marketplace
 
 ## Compatibility
 
-The plan is to support JetBrains IDEs from version 2025.3 onwards, without depending on any specific language.
+Power Shatter supports JetBrains IDEs from version 2025.3 onwards and doesn't depend on any specific language. It's tested with IntelliJ IDEA 2025.3 and 2026.3.
 
 ## Support
 
@@ -57,4 +58,6 @@ If you'd like to support the project, you can [sponsor it on GitHub](https://git
 
 ## License
 
-[MIT](LICENSE)
+The source code is public, but it isn't open source. You can read it, and build it to review it or suggest a change, but not distribute it or use it in place of a subscription. See the [license](LICENSE). Released versions are covered by the [end user license agreement](docs/EULA.md).
+
+Code published up to commit `3cae285` remains available under the MIT License.
