@@ -125,3 +125,31 @@ A crack reaches at most seven line heights to either side of the error, so a lon
 **Trade-off:** the editor draws it again on every repaint, for as long as the error exists. So a crack that has finished growing is kept as a picture. With more than eight repairs at once, for example after adding an import, the gold is drawn without its glow.
 
 There's no crack for an error on a blank line, and at most 200 per editor.
+
+## Hardening: what was measured
+
+Measured on 2026-12-31 on an Apple Silicon Mac, in an XML file with 10,000 lines. The first table is the time the plugin adds to one key press, from reading the text to starting the effect.
+
+| Action | Median | 95th percentile |
+| --- | --- | --- |
+| Backspace | 0.5 ms | 1.2 ms |
+| Delete a word | 0.4 ms | 0.9 ms |
+| Delete a line (55 characters) | 1.5 ms | 1.8 ms |
+| Undo a deleted line | 1.3 ms | 1.5 ms |
+| Delete 9,000 lines, then undo | 18 ms | 25 ms |
+
+Drawing one frame at the Maximum intensity, on Metal at 2x:
+
+| Deleted text | Median | 95th percentile |
+| --- | --- | --- |
+| One character | 0.1 ms | 0.3 ms |
+| One line | 1.0 ms | 1.1 ms |
+| 60 lines | 3.7 ms | 4.1 ms |
+
+The targets are 1 ms on average to capture a character and 4 ms to draw a frame. The slowest frames of a 60-line deletion at Maximum go slightly over.
+
+## Hardening: unloading without a restart
+
+The plugin was disabled and enabled again in a separate IDE while pieces were flying, while undo was hiding text and while a crack was on screen. Each time its classes were freed, and the editor kept no component or highlighter from it. With only a finished crack on screen, none of the plugin's timers run.
+
+**Known limit:** if the plugin is unloaded at the very moment its settings page closes, the IDE may ask for a restart. The classes are still freed shortly after, and 0.4 seconds later unloading works.

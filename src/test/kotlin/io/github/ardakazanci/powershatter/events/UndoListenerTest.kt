@@ -83,6 +83,14 @@ class UndoListenerTest : BasePlatformTestCase() {
         waitForTheEnd()
     }
 
+    fun testReportsEveryCaretTogether() {
+        setText("ab<caret>\ncd<caret>\nef<caret>")
+        press(IdeActions.ACTION_EDITOR_BACKSPACE)
+        press(IdeActions.ACTION_UNDO)
+        assertEquals(listOf("bdf"), restored)
+        waitForTheEnd()
+    }
+
     fun testReportsManyCharactersFromOneUndo() {
         // More than fifty changes make undo use bulk mode.
         val word = "abcdefghij".repeat(8)
